@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>LOCAL_LLM_API_KEY</key>
+		<string>sk-local-example-1234abcd5678ef90</string>
+	</dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>local.jarvis.mac-model-manager</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/python3</string>
+		<string>__HOME__/jarvis-mac-worker/mac_model_manager.py</string>
+		<string>--host</string>
+		<string>127.0.0.1</string>
+		<string>--wg-host</string>
+		<string>10.10.0.3</string>
+		<string>--port</string>
+		<string>11438</string>
+		<string>--upstream</string>
+		<string>http://127.0.0.1:11436</string>
+		<string>--active-model</string>
+		<string>Qwen4-35B-A3B-UD-IQ1_M</string>
+		<string>--max-inflight</string>
+		<string>1</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/tmp/mac-model-manager.err.log</string>
+	<key>StandardOutPath</key>
+	<string>/tmp/mac-model-manager.log</string>
+</dict>
+</plist>

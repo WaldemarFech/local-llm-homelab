@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PYTHONPATH</key>
+		<string>__HOME__/.local/share/jarvis-mail-labeler/research-models/splash-1.9.1/splash-1.9.1-arm64-macos26</string>
+	</dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>local.jarvis.mac-worker</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__HOME__/.local/share/jarvis-mail-labeler/research-models/splash-1.9.1/splash-1.9.1-arm64-macos26/python/bin/python3</string>
+		<string>-m</string>
+		<string>install.launcher</string>
+		<string>serve</string>
+		<string>--model</string>
+		<string>unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_M</string>
+		<string>--model-dir</string>
+		<string>__HOME__/.local/share/jarvis-mail-labeler/research-models/qwen4-35b-a3b-ud-iq1-m/UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf</string>
+		<string>--draft-model</string>
+		<string>__HOME__/.local/share/jarvis-mail-labeler/research-models/qwen4-dflash2-original</string>
+		<string>--language-only</string>
+		<string>--offline</string>
+		<string>--host</string>
+		<string>127.0.0.1</string>
+		<string>--port</string>
+		<string>11436</string>
+		<string>--max-context</string>
+		<string>65536</string>
+		<string>--max-memory</string>
+		<string>16G</string>
+		<string>--kv-format</string>
+		<string>nvfp4</string>
+		<string>--state-format</string>
+		<string>bf16</string>
+		<string>--max-cache-disk</string>
+		<string>0</string>
+		<string>--ple-memory</string>
+		<string>auto</string>
+		<string>--ple-file-cache</string>
+		<string>auto</string>
+		<string>--expert-memory</string>
+		<string>auto</string>
+		<string>--expert-file-cache</string>
+		<string>on</string>
+		<string>--max-concurrent-requests</string>
+		<string>4</string>
+		<string>--served-model-name</string>
+		<string>Qwen4-35B-A3B-UD-IQ1_M</string>
+		<string>--no-webui</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/tmp/jarvis-mac-worker.err</string>
+	<key>StandardOutPath</key>
+	<string>/tmp/jarvis-mac-worker.log</string>
+	<key>ThrottleInterval</key>
+	<integer>15</integer>
+</dict>
+</plist>
