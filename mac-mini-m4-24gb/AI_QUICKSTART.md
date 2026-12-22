@@ -92,7 +92,7 @@ Expected output:
 | **Max GPU/Unified Memory** | `local.jarvis.mac-worker.plist` (`--max-memory`) | `16G` | Leaves `~30–37%` system RAM free on 24 GB Macs so macOS & RustDesk never stall |
 | **Parallel Requests (Engine)** | `local.jarvis.mac-worker.plist` (`--max-concurrent-requests`) | `4` | Splash boots with full 4-slot capacity; use Manager `/manager/control` to throttle live without restarting |
 | **Parallel Requests (Manager, live-throttlable)** | `mac-model-manager` (`--max-inflight` / `POST /manager/control`) | `2` (start `2`, scale `1..4`) | Start at `2`, scale up to `3`–`4` live via `POST /manager/control` (`{"action":"set_max_inflight","max_inflight":3}`) while watching `free_pct` & `tok/s` |
-| **Context Window** | `local.jarvis.mac-worker.plist` (`--max-context`) | `65536` | With `--kv-format nvfp4` and `UD-IQ1_M`, 64K context fits comfortably in 16 GB cap |
+| **Context Window** | `local.jarvis.mac-worker.plist` (`--max-context`) | `262144` (256K) | Overprovisioned like Proxmox LXC RAM: Splash shares a dynamic `nvfp4` KV pool inside `--max-memory 16G` (idle stays ~37% free RAM), so long sessions can reach 128K–256K before `/compact` without starving other slots |
 | **KV Cache Format** | `local.jarvis.mac-worker.plist` (`--kv-format`) | `nvfp4` | Cuts KV memory footprint vs FP16/BF16 with minimal quality impact |
 | **Disk Cache** | `local.jarvis.mac-worker.plist` (`--max-cache-disk`) | `0` | Prevents unnecessary SSD writes; PLE streams read-only (`1.75 GB` per 24-card run) |
 | **API Key** | `local.jarvis.mac-model-manager.plist` (`LOCAL_LLM_API_KEY` env) | Optional | Requires `Authorization: Bearer <key>` on `/v1/*`; `/health` stays open locally |

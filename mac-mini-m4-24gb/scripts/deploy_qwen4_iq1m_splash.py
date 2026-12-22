@@ -92,7 +92,7 @@ def write_plists(
             "--offline",
             "--host", "127.0.0.1",
             "--port", "11436",
-            "--max-context", "65536",
+            "--max-context", "262144",
             "--max-memory", max_mem,
             "--kv-format", "nvfp4",
             "--state-format", "bf16",

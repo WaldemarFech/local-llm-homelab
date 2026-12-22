@@ -30,7 +30,7 @@
 		<string>--port</string>
 		<string>11436</string>
 		<string>--max-context</string>
-		<string>65536</string>
+		<string>262144</string>
 		<string>--max-memory</string>
 		<string>16G</string>
 		<string>--kv-format</string>
