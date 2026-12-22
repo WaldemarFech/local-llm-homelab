@@ -154,6 +154,13 @@ class ManagerState:
                 self._active_priority = None
             self._cond.notify_all()
 
+    def set_max_inflight(self, value: int) -> int:
+        clamped = max(1, min(16, int(value)))
+        with self._cond:
+            self.max_inflight = clamped
+            self._cond.notify_all()
+        return clamped
+
     def status_payload(self) -> dict[str, Any]:
         with self._cond:
             q_depth = {"owner": 0, "mail": 0, "background": 0}
@@ -162,13 +169,14 @@ class ManagerState:
             inflight = self._inflight
             active_prio = PRIORITY_NAMES.get(self._active_priority) if self._active_priority is not None else None
             served = dict(self._counts)
+            max_inflight = self.max_inflight
         return {
             "status": "ok",
             "active_model": self.active_model,
             "n_ctx": self.probe_upstream_ctx(),
             "inflight": inflight,
             "active_priority": active_prio,
-            "max_inflight": self.max_inflight,
+            "max_inflight": max_inflight,
             "queue_depth": q_depth,
             "served_counts": served,
             "priority_lanes": ["owner", "mail", "background"],
@@ -215,6 +223,25 @@ def make_handler(state: ManagerState) -> type[BaseHTTPRequestHandler]:
             if self.path == "/v1/models":
                 self._serve_v1_models()
                 return
+            if self.path == "/manager/control":
+                try:
+                    data = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+                except Exception:
+                    self._send_json(400, {"error": {"message": "invalid_json", "code": 400}})
+                    return
+                action = str(data.get("action") or ("set_max_inflight" if "max_inflight" in data else "")).strip()
+                if action == "set_max_inflight":
+                    try:
+                        val = int(data["max_inflight"])
+                    except Exception:
+                        self._send_json(400, {"error": {"message": "invalid max_inflight", "code": 400}})
+                        return
+                    new_val = state.set_max_inflight(val)
+                    self._send_json(200, {"ok": True, "max_inflight": new_val, **state.status_payload()})
+                    return
+                self._send_json(400, {"error": {"message": f"unsupported action: {action!r}", "code": 400}})
+                return
+
             if self.path.startswith("/v1/"):
                 self._forward_request("GET", b"")
                 return
@@ -268,6 +295,25 @@ def make_handler(state: ManagerState) -> type[BaseHTTPRequestHandler]:
                     self._forward_request("POST", raw_body)
                 finally:
                     state.release()
+                return
+
+            if self.path == "/manager/control":
+                try:
+                    data = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+                except Exception:
+                    self._send_json(400, {"error": {"message": "invalid_json", "code": 400}})
+                    return
+                action = str(data.get("action") or ("set_max_inflight" if "max_inflight" in data else "")).strip()
+                if action == "set_max_inflight":
+                    try:
+                        val = int(data["max_inflight"])
+                    except Exception:
+                        self._send_json(400, {"error": {"message": "invalid max_inflight", "code": 400}})
+                        return
+                    new_val = state.set_max_inflight(val)
+                    self._send_json(200, {"ok": True, "max_inflight": new_val, **state.status_payload()})
+                    return
+                self._send_json(400, {"error": {"message": f"unsupported action: {action!r}", "code": 400}})
                 return
 
             if self.path.startswith("/v1/"):

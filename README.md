@@ -50,7 +50,7 @@ end-to-end on this Mac:
 - **Zero Home Port-Forwarding:** Home inference nodes (`Mac Mini M4` / `ASUS Ascent GX10`) sit behind your home NAT and connect outbound via **WireGuard** (`10.10.0.x`) to a cloud VPS reverse proxy (Traefik/Caddy with TLS).
 - **Defense in Depth:**
   - Inference engine (`:11436` / `:18846`) binds **only to `127.0.0.1`**.
-  - Priority Manager (`:11438` / `:18080`) enforces a **single-model fence**, **priority queue** (`owner > mail > background`), and **Bearer API key** (`Authorization: Bearer sk-local-...`).
+  - Priority Manager (`:11438` / `:18080`) enforces a **single-model fence**, **priority queue** (`owner > mail > background`), **live slot throttling** (`POST /manager/control` `set_max_inflight` `1..4` without restarting the engine), and **Bearer API key** (`Authorization: Bearer sk-local-...`).
   - Memory Watchdog checks `memory_pressure`, RSS, and 3-strike `/health` every 60s to prevent macOS/Linux OOM freezes.
 - Full details: [Security, WireGuard & API-Key Guide](docs/SECURITY_AND_NETWORK.md)
 

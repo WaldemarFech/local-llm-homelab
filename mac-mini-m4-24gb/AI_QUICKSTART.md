@@ -90,8 +90,8 @@ Expected output:
 | Setting | File / Location | Default / Winner Value | Effect |
 |---|---|---|---|
 | **Max GPU/Unified Memory** | `local.jarvis.mac-worker.plist` (`--max-memory`) | `16G` | Leaves `~30–37%` system RAM free on 24 GB Macs so macOS & RustDesk never stall |
-| **Parallel Requests (Engine)** | `local.jarvis.mac-worker.plist` (`--max-concurrent-requests`) | `4` | Splash batches up to 4 requests (`374.8` cards/h at `C=4`) |
-| **Parallel Requests (Manager)** | `local.jarvis.mac-model-manager.plist` (`--max-inflight`) | `1` (or `2`) | `1` gives lowest single-user latency & priority preemption (`owner > mail > background`); raise to `2`–`4` for batch throughput |
+| **Parallel Requests (Engine)** | `local.jarvis.mac-worker.plist` (`--max-concurrent-requests`) | `4` | Splash boots with full 4-slot capacity; use Manager `/manager/control` to throttle live without restarting |
+| **Parallel Requests (Manager, live-throttlable)** | `mac-model-manager` (`--max-inflight` / `POST /manager/control`) | `2` (start `2`, scale `1..4`) | Start at `2`, scale up to `3`–`4` live via `POST /manager/control` (`{"action":"set_max_inflight","max_inflight":3}`) while watching `free_pct` & `tok/s` |
 | **Context Window** | `local.jarvis.mac-worker.plist` (`--max-context`) | `65536` | With `--kv-format nvfp4` and `UD-IQ1_M`, 64K context fits comfortably in 16 GB cap |
 | **KV Cache Format** | `local.jarvis.mac-worker.plist` (`--kv-format`) | `nvfp4` | Cuts KV memory footprint vs FP16/BF16 with minimal quality impact |
 | **Disk Cache** | `local.jarvis.mac-worker.plist` (`--max-cache-disk`) | `0` | Prevents unnecessary SSD writes; PLE streams read-only (`1.75 GB` per 24-card run) |
@@ -101,7 +101,25 @@ Expected output:
 
 ---
 
-## 6. Quick Rollback / Stop Commands
+## 6. Live Slot Throttling (No Restart Required)
+
+Keep Splash running with `--max-concurrent-requests 4` and dial `max_inflight` up or down **at runtime** via `POST /manager/control` while watching `free_pct` and throughput:
+
+```bash
+# Scale up to 3 parallel slots (no engine restart!)
+curl -sS -X POST http://127.0.0.1:11438/manager/control \
+  -H "Authorization: Bearer sk-local-REPLACE_WITH_YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"set_max_inflight","max_inflight":3}'
+
+# Throttle back to 1 slot if memory gets tight
+curl -sS -X POST http://127.0.0.1:11438/manager/control \
+  -H "Authorization: Bearer sk-local-REPLACE_WITH_YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"set_max_inflight","max_inflight":1}'
+```
+
+## 7. Quick Rollback / Stop Commands
 
 ```bash
 # Stop services
