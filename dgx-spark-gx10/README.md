@@ -1,6 +1,8 @@
 # Track A: NVIDIA DGX Spark / ASUS Ascent GX10 (`GB10`, 128 GB UMA)
 
-**Active Champion (2026-12-22):** **`Basalt main (e32af24)`** serving **`Mistral-5-Nano` (`MXFP4`, `FP8` KV, `high-1024`)** — **23/23 (100%) pass**, **360.4 Tasks/h (`C=1`)**, **1,353.0 Tasks/h (`C=8`)**, **0.0% loop fail**, **54.7% RAM**, **39.5 W** median power.
+**Active Champion (`2026-12-28`):** **`basalt v0.11.0`** serving **`Muse-Glimmer-1.5-30B-NVFP4.basalt`** (`DFlash-2` block-16, `--kv int8`, `48 GiB` conv-cache, `--conversation-cache-slots 48`, `--conversation-cache-min-tokens 4096`, `idle=600`, `ckpt=12800`, `evict=value`, **`14` slots**) — **`98–100%` prod pass**, **`54.5–92.6 ok/h`**, **`+60 GiB` RAM freed vs SGLang (`74–88 GiB` free)**, **`oom=0`**. *Multimodal:* **native VLM** (`1.8B ViT-G/14`, `--vision dynamic` in `basalt v0.11.0`; currently launched text-only in coding pool).
+
+> **Previous Champion (`2026-12-22`):** **`Basalt main (e32af24)`** serving **`Mistral-5-Nano` (`MXFP4`, `FP8` KV, `high-1024`)** — **23/23 (100%) pass**, **360.4 Tasks/h (`C=1`)**, **1,353.0 Tasks/h (`C=8`)**, **0.0% loop fail**, **54.7% RAM**, **39.5 W** median power.
 
 ---
 

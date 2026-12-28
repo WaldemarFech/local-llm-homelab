@@ -1,19 +1,65 @@
 # Local LLM Homelab — Reproducible Benchmarks & Production Setups
 
 > **Core Principle:** Measure local LLMs by **SolvedTasks/h**, **end-to-end pass rate**, **RAM headroom**, and **SSD wear** — not just raw `tok/s`.
-
-This repository documents two real-world, 24/7 local LLM homelab architectures, complete with reproducible benchmark suites, production managers, memory watchdogs, LaunchAgent/systemd templates, and **AI-ready quickstart prompts** so you (or your AI coding agent) can clone and deploy the exact same setup on your own hardware.
+>
+> **Last Updated:** `2026-12-28` (Twin `basalt v0.11.0`, Mac `Splash 1.9.2` 100%-RAM `GSQ-RCO Q2_K_XL`, `effort_router` live wiring, `--conversation-cache-slots 48`, and **Multimodal / Vision & OCR matrix**).
 
 ![Local LLM Homelab Champions](docs/images/benchmark-champions.png)
 
 ---
 
-## Hardware Tracks & Current Champions (2026-12-22)
+## Hardware Tracks & Active Champions (Updated `2026-12-28`)
 
-| Track | Hardware | Active Champion | Pass Rate | Throughput (`SolvedTasks/h`) | Speed (`tok/s`) | RAM / Power / SSD | Guide & Report |
-|---|---|---|---:|---:|---:|---|---|
-| **Track A** | **DGX Spark / ASUS Ascent GX10 (`GB10`, 128 GB UMA)** | `Basalt main (e32af24)` + `Mistral-5-Nano` (`MXFP4`, `FP8` KV) | **23/23 (100%)** | **360.4/h** (`C=1`) · **1,353.0/h** (`C=8`) | `62.0 / 119.8 / 157.0` (`C=1/4/8`) | `54.7%` RAM · `0.0%` loop fail · `39.5 W` med | [DGX Spark / GX10 Guide](dgx-spark-gx10/README.md) · [Shootout Report](dgx-spark-gx10/SOTA_ENGINE_SHOOTOUT_REPORT.md) |
-| **Track B** | **Apple Mac Mini M4 (24 GB Unified Memory)** | `Splash 1.9.1` + `Qwen4-35B-A3B-UD-IQ1_M` + `DFlash2` | **9/10 (`C=1`)** · **7/8 (`C=4`)** | **252.8/h** (`C=1`) · **374.8/h** (`C=4`) | **`72.2 tok/s`** (`93.7 tok/s` tools) | **`30%` free RAM** · `0` swapouts · **`1.75 GB` NVMe read** | [Mac Mini M4 AI Quickstart](mac-mini-m4-24gb/AI_QUICKSTART.md) · [Benchmark Report](mac-mini-m4-24gb/REPORT.md) |
+| Track | Hardware | Active Champion | Active Since | Multimodal (Images / PDF) | Pass Rate (Prod 60m–2h) | Throughput / Median Latency | RAM / Swap Headroom | Guide & Report |
+|---|---|---|---|---|---|---|---|---|
+| **Track A** | **2× DGX Spark / GX10 (`GB10`, 128 GB UMA each)** | `basalt v0.11.0` + `Muse-Glimmer-1.5-30B-NVFP4.basalt` (`DFlash-2` block-16, `--kv int8`, `48 GiB` conv-cache, `14` slots) | `2026-12-28` | **Native VLM** (1.8B ViT-G/14, `--vision dynamic` in `basalt v0.11.0`; **currently launched text-only** in coding pool) | **`98–100%`** (`DGX-2` `68/68`, `DGX-1` `52/54`) | **`54.5–92.6 ok/h`** · plan **`181–208s`** · review **`560–635s`** · peak **`512.8 tok/s`** | **`74–88 GiB` RAM free** (`+60 GiB` vs SGLang), `oom=0` | [DGX Spark / GX10 Guide](dgx-spark-gx10/README.md) · [Shootout Report](dgx-spark-gx10/SOTA_ENGINE_SHOOTOUT_REPORT.md) |
+| **Track B** | **Apple Mac Mini M4 (24 GB Unified Memory)** | `Splash 1.9.2` + `Inkling-2-Mini-GSQ-RCO-GGUF:Q2_K_XL` (`9.79 GB`) + `DFlash-2` (`0.99 GB`, **100% RAM**) | `2026-12-28` | **Native VLM** (up to 50 imgs/req w/ `mmproj-Inkling-2-Mini-BF16.gguf` `0.64 GB` in `Splash 1.9.2`; **currently launched `--language-only`**) | **`100%`** (`16/16` live, `0` fails) | plan **`168.7–204.8s`** (`r_med 894 → 79` post-`w543`) · **`24.3–60.6 tok/s`** · **`61.5%`** DFlash-2 acc | **`11.13 GiB` peak**, **`0%` SSD spill**, **`0 MB` swap Δ** | [Mac Mini M4 AI Quickstart](mac-mini-m4-24gb/AI_QUICKSTART.md) · [Benchmark Report](mac-mini-m4-24gb/REPORT.md) |
+
+---
+
+## Multimodal / Vision & OCR Capability Matrix (`2026-12-28`)
+
+| Model | Target Hardware | Active Mode Here | Native Multimodal (Images / PDF via raster) | Vision Notes & Recommended Role |
+|---|---|---|---|---|
+| `Muse-Glimmer-1.5-30B-NVFP4` | `DGX Spark` (`128 GB`) | Text (`basalt v0.11.0`) | **Yes** (1.8B ViT-G/14, `--vision dynamic`) | Strong on UI screenshots (~80 MMMU-Pro); not OCR-specialized |
+| `Inkling-2-Mini GSQ-RCO Q2_K_XL` | `Mac Mini M4` (`24 GB`) | Text (`--language-only`) | **Yes** (needs `0.64 GB` `mmproj-BF16` via `Splash 1.9.2 --mmproj`) | Up to 50 images/req; **inactive** when launched with `--language-only` |
+| `Qwen4-35B-A3B` (`NVFP4` / `UD-IQ1_M`) | `DGX` (`46.9 GB`) / `M4` | Replaced | **Yes** (needs `mmproj` in GGUF) | GlotOCR Latin `93.8%`, MMMU-Pro `~76%` |
+| `LeanQwen-35B-A3B-NVFP4` | `DGX Spark` (`128 GB`) | Replaced | **Yes** (retains vision tower) | Tuned strictly for text coding agents |
+| `Mistral-5-Nano` (`MXFP4`, `~63 GB`) | `DGX Spark` (`128 GB`) | Previous Champ | **Yes** (multimodal) | `23/23`, `1,353 Tasks/h` (`C=8`), `39.5 W` med |
+| **`datalab-to/chandra-ocr-2`** (`~4B`) | `M4` (`~3–4 GB` Q4) / `DGX` (`~8 GB` BF16) | **OCR Candidate** | **Yes** (Dedicated OCR / layout / forms) | **#1 open OCR** (`85.9%` olmOCR-Bench): cursive handwriting, math, checkboxes → Markdown/HTML/JSON |
+| **`zai-org/GLM-OCR`** (`0.9B`, `~2.5 GB`) | `M4` / `DGX` sidecar | **OCR Candidate** | **Yes** (Lightweight OCR) | `94.62` OmniDocBench v1.5, `94.0` OCRBench (weaker on heavy cursive) |
+| **`Qwen/Qwen3.5-9B`** (`~6–7 GB` Q4) | `Mac Mini M4` (`24 GB`) | **VLM Candidate** | **Yes** (Early-fusion VLM) | `87.7` OmniDocBench v1.5, `85.7+` MathVista |
+| **`Qwen/Qwen3.5-122B-A10B-NVFP4`** (`~75 GB`) | `DGX Spark` (`128 GB`) | **VLM Candidate** | **Yes** (Early-fusion VLM) | `90%+` OmniDocBench v1.5, `~90%` MathVista — leaves `~46 GiB` for KV + OCR sidecar |
+| **`google/gemma-4-31B`** (`~20 GB` Q4 / `~61 GB` BF16) | `DGX Spark` (`128 GB`) | **VLM Candidate** | **Yes** (STEM & handwriting VLM) | `89.2%` AIME26, `85.6%` MATH-Vision, strong Latin handwriting |
+
+> **Recommended 2-Stage Document/Exam Pipeline:** Stage 1 OCR/layout (`Chandra-OCR-2` or `LightOnOCR-3` + `PaddleOCR-VL-1.5` for skew) → Stage 2 multimodal rubric grader (`Qwen3.5-122B-A10B-NVFP4` or `Gemma-4-31B`) reading **both** Stage-1 transcript **and** original page images (preserves sketches, crossed-out checkboxes, and math ambiguity).
+
+---
+
+## Measured Improvement Timeline (Dated, `2026-12-27 → 2026-12-28`)
+
+| Active Since (UTC) | ID | Node | Change | Verdict | Measured Delta |
+|---|---|---|---|---|---|
+| `2026-12-28 01:37` | `w514` | `DGX-2` | `LeanQwen-35B` → `Muse-Glimmer-1.5` (`basalt v0.11.0`) | **`KEEP`** | `44/44 OK`, **`+32.5%` ok/h**, plan **`3.02×`** faster |
+| `2026-12-28 02:46` | `w516` | `DGX-2` | Conv-cache `16 → 48 GiB` | **`KEEP`** | `57/57 OK`, median `419.0 → 385.7s` (`−7.9%`) |
+| `2026-12-28 03:38` | `w521` | `DGX-1` | `SGLang` → `basalt v0.11.0` (`idle=600, ckpt=12800, evict=value`) | **`KEEP`** | **`61.2 → 92.6 ok/h` (`+51.3%`)**, **`+60 GiB` RAM free** |
+| `2026-12-28 04:37` | `w526` | `DGX-2` | Aligned `basalt v0.11.0` flags with `w521` | **`KEEP`** | `34/34 OK`, `74.2 GiB` free, `oom=0` |
+| `2026-12-28 05:08` | `w533` | `Mac mini` | `Inkling-2-Mini UD-Q3_K_XL` (`13.63 GB`) | **`REVERT`** | `43%` SSD spill → **`2.2 tok/s`** (`0/1 OK`) |
+| `2026-12-28 06:38` | `w539` | `DGX-1` | `max_inflight 16 → 14` | **`KEEP`** | **`79.2% → 100% OK`**, **`+76.9%` ok/h**, review **`3.73×`** faster |
+| `2026-12-28 06:47` | `w543` | `Fleet` | Live per-mode `reasoning_effort` + `Pass-Stop Nudge` (`arXiv:2611.22901`) | **`KEEP`** | Plan **`−39%` to `−53%`**, review **`−26%` to `−46%`**, Mac `r_med` **`894 → 79`** |
+| `2026-12-28 07:38` | `w537` | `Mac mini` | `Qwen4-IQ1_M` → `Inkling-2-Mini GSQ-RCO Q2_K_XL` (`100%` RAM) | **`KEEP`** | `16/16 OK`, DFlash-2 acc **`33.2% → 61.5%`**, **`0 MB` swap Δ** |
+| `2026-12-28 08:40` | `w556` | `DGX-2` | `--conversation-cache-slots 4 → 48` + `--conversation-cache-min-tokens 4096` | **`TESTING`** | Fixes `528` evictions / `5.1%` RAM cache utilization; smoke `99.8%` hit (`2.94 → 0.85s`) |
+
+```mermaid
+xychart-beta
+    title "Median Task Latency (seconds): PRE vs POST w543 Effort Wiring (2026-12-28)"
+    x-axis ["DGX1 plan", "DGX2 plan", "Mac plan", "DGX1 review", "DGX2 review", "DGX1 propose"]
+    y-axis "Median Seconds" 0 --> 1800
+    bar [418, 298, 433, 854, 1039, 1742]
+    bar [208, 181, 205, 635, 560, 1062]
+```
+
+> **Lesson (`basalt` default trap):** `--conversation-cache-slots` defaults to **`4`** even when `--conversation-cache-mib 49152` allocates `48 GiB`, capping real cache usage at `~1.3–2.4 GiB` and causing `500–700` evictions under `14+` concurrent agent sessions. Always pass `--conversation-cache-slots 48 --conversation-cache-min-tokens 4096`.
 
 ---
 
@@ -28,14 +74,16 @@ end-to-end on this Mac:
 1. Read mac-mini-m4-24gb/AI_QUICKSTART.md completely first.
 2. Verify prerequisites (macOS Apple Silicon 24 GB, >= 30 GiB free disk, Python 3.11+,
    huggingface-cli / hf, curl). Check `sysctl iogpu.wired_limit_mb`.
-3. Install Splash 1.9.1 (or latest compatible release), download
-   `unsloth/Qwen4-35B-A3B-GGUF` (`UD-IQ1_M-00001-of-00002.gguf` + `00002-of-00002.gguf` PLE table)
-   and `incoai/Qwen4-35B-A3B-DFlash2` draft model.
+3. Install Splash 1.9.2 (latest compatible release), download either:
+   - Text/agent champion (100% RAM, 0% SSD spill, 61.5% DFlash-2 acc):
+     `ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF:Q2_K_XL` (9.79 GB) + `incoai/Inkling-2-Mini-DFlash2` (0.99 GB)
+     (add `mmproj-Inkling-2-Mini-BF16.gguf` [0.64 GB] + drop `--language-only` for multimodal!)
+   - Or previous Qwen4 baseline: `unsloth/Qwen4-35B-A3B-GGUF` (`UD-IQ1_M`) + `incoai/Qwen4-35B-A3B-DFlash2`.
 4. Generate a fresh API key (`python3 -c "import secrets; print('sk-local-' + secrets.token_hex(24))"`)
    and deploy `mac-mini-m4-24gb/scripts/mac_model_manager.py`,
    `mac-mini-m4-24gb/scripts/mac_memory_watchdog.py`, and the LaunchAgent plists
-   (Splash worker on 127.0.0.1:11436, Priority Manager on 127.0.0.1:11438 + optional WireGuard IP,
-   Watchdog every 60s).
+   (Splash worker on 127.0.0.1:11436 with `--kv-format int8 --expert-file-cache off --max-cache-disk 0`,
+   Priority Manager on 127.0.0.1:11438 + optional WireGuard IP, Watchdog every 60s).
 5. Run `mac-mini-m4-24gb/scripts/verify_prod.sh` to verify `:11436/health`, `:11438/status`,
    a live JSON classification + tool-calling smoke test, memory pressure, and watchdog dry-run.
 6. Report measured boot time, tokens/sec, free RAM %, and the generated API key location.
@@ -50,7 +98,7 @@ end-to-end on this Mac:
 - **Zero Home Port-Forwarding:** Home inference nodes (`Mac Mini M4` / `ASUS Ascent GX10`) sit behind your home NAT and connect outbound via **WireGuard** (`10.10.0.x`) to a cloud VPS reverse proxy (Traefik/Caddy with TLS).
 - **Defense in Depth:**
   - Inference engine (`:11436` / `:18846`) binds **only to `127.0.0.1`**.
-  - Priority Manager (`:11438` / `:18080`) enforces a **single-model fence**, **priority queue** (`owner > mail > background`), **live slot throttling** (`POST /manager/control` `set_max_inflight` `1..4` without restarting the engine), and **Bearer API key** (`Authorization: Bearer sk-local-...`).
+  - Priority Manager (`:11438` / `:18080`) enforces a **single-model fence**, **priority queue** (`owner > mail > background`), **live slot throttling** (`POST /manager/control` `set_max_inflight`), and **Bearer API key**.
   - Memory Watchdog checks `memory_pressure`, RSS, and 3-strike `/health` every 60s to prevent macOS/Linux OOM freezes.
 - Full details: [Security, WireGuard & API-Key Guide](docs/SECURITY_AND_NETWORK.md)
 
@@ -62,14 +110,14 @@ end-to-end on this Mac:
 
 ```text
 local-llm-homelab/
-├── README.md                          # Universal startpage, champions, AI start-prompt
+├── README.md                          # Universal startpage, champions, multimodal matrix, timeline
 ├── CONTRIBUTING.md                    # How to submit new benchmarks & hardware PRs
 ├── docs/
 │   ├── SECURITY_AND_NETWORK.md        # WireGuard mesh, VPS reverse proxy, API key setup
 │   └── images/                        # Architecture & benchmark diagrams
 ├── mac-mini-m4-24gb/
 │   ├── AI_QUICKSTART.md               # Step-by-step AI/human install & settings guide
-│   ├── REPORT.md                      # Full Phase 1–3 & Card Suite v3 report (13 runs)
+│   ├── REPORT.md                      # Full Phase 1–3 & Card Suite v3 report
 │   ├── bench/                         # card_suite_v3.py & summarize_v3.py
 │   ├── launchd/                       # macOS LaunchAgent plist templates
 │   └── scripts/                       # mac_model_manager.py, mac_memory_watchdog.py, deploy & verify
