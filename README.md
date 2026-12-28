@@ -2,11 +2,11 @@
 
 > **Core Principle:** Measure local LLMs by **SolvedTasks/h**, **end-to-end pass rate**, **RAM headroom**, and **SSD wear** — not just raw `tok/s`.
 >
-> **Last Updated:** `2026-12-28` (Twin `basalt v0.11.0`, Mac `Splash 1.9.2` 100%-RAM `GSQ-RCO Q2_K_XL`, `effort_router` live wiring, `--conversation-cache-slots 48`, and **Multimodal / Vision & OCR matrix**).
+> **Last Updated:** `2026-12-28` (Twin `basalt v0.11.0`, Mac `Splash 1.9.2` 100%-RAM `GSQ-RCO Q2_K_XL` + **`w569 --mmproj` Vision `KEEP`**, `effort_router` live wiring, `--conversation-cache-slots 48`, and **Multimodal / Vision & OCR matrix**).
 
 ![Local LLM Homelab Champions (2026-12-22 Shootout)](docs/images/benchmark-champions.png)
 
-> **Historical Charts (`2026-12-28`, 84 Days):** See the full [DGX-to-Today Evolution Timeline](docs/DGX_EVOLUTION_TIMELINE.md) — embedded directly below under [Evolution Charts](#evolution-charts-2026-10-06--2026-12-28).
+> **Historical Charts (`2026-12-28`, 84 Days):** See the [DGX-to-Today Evolution Timeline](docs/DGX_EVOLUTION_TIMELINE.md) and the dedicated [Mac mini M4 Evolution Timeline](docs/MAC_EVOLUTION_TIMELINE.md) — embedded directly below under [Evolution Charts](#evolution-charts-2026-10-06--2026-12-28).
 
 ---
 
@@ -15,7 +15,7 @@
 | Track | Hardware | Active Champion | Active Since | Multimodal (Images / PDF) | Pass Rate (Prod 60m–2h) | Throughput / Median Latency | RAM / Swap Headroom | Guide & Report |
 |---|---|---|---|---|---|---|---|---|
 | **Track A** | **2× DGX Spark / GX10 (`GB10`, 128 GB UMA each)** | `basalt v0.11.0` + `Muse-Glimmer-1.5-30B-NVFP4.basalt` (`DFlash-2` block-16, `--kv int8`, `48 GiB` conv-cache, `14` slots) | `2026-12-28` | **Native VLM** (1.8B ViT-G/14, `--vision dynamic` in `basalt v0.11.0`; **currently launched text-only** in coding pool) | **`98–100%`** (`DGX-2` `68/68`, `DGX-1` `52/54`) | **`54.5–92.6 ok/h`** · plan **`181–208s`** · review **`560–635s`** · peak **`512.8 tok/s`** | **`74–88 GiB` RAM free** (`+60 GiB` vs SGLang), `oom=0` | [DGX Spark / GX10 Guide](dgx-spark-gx10/README.md) · [Shootout Report](dgx-spark-gx10/SOTA_ENGINE_SHOOTOUT_REPORT.md) |
-| **Track B** | **Apple Mac Mini M4 (24 GB Unified Memory)** | `Splash 1.9.2` + `Inkling-2-Mini-GSQ-RCO-GGUF:Q2_K_XL` (`9.79 GB`) + `DFlash-2` (`0.99 GB`, **100% RAM**) | `2026-12-28` | **Native VLM** (up to 50 imgs/req w/ `mmproj-Inkling-2-Mini-BF16.gguf` `0.64 GB` in `Splash 1.9.2`; **currently launched `--language-only`**) | **`100%`** (`16/16` live, `0` fails) | plan **`168.7–204.8s`** (`r_med 894 → 79` post-`w543`) · **`24.3–60.6 tok/s`** · **`61.5%`** DFlash-2 acc | **`11.13 GiB` peak**, **`0%` SSD spill**, **`0 MB` swap Δ** | [Mac Mini M4 AI Quickstart](mac-mini-m4-24gb/AI_QUICKSTART.md) · [Benchmark Report](mac-mini-m4-24gb/REPORT.md) |
+| **Track B** | **Apple Mac Mini M4 (24 GB Unified Memory)** | `Splash 1.9.2` + `Inkling-2-Mini-GSQ-RCO-GGUF:Q2_K_XL` (`9.79 GB`) + `DFlash-2` (`0.99 GB`) + `mmproj-BF16` (`641.8 MB`) | `2026-12-28` | **Native VLM (active `w569 KEEP`)** (`/v1/models` `"vision": true`, `["text","image","pdf"]`, up to 50 imgs/req) | **`100%`** (`16/16` eval) · `ka_vlm_bench` `mc=1.00` (`05`), `pts_mae=0.00` (`01`/`05`) | plan **`168.7–204.8s`** (`r_med 894 → 79` post-`w543`) · **`24.3–34.6 tok/s`** w/ `--mmproj` (peak **`60.6`**) · **`61.5%`** DFlash-2 | **`22%` free RAM** w/ `--mmproj` (`33%` text-only), **`0%` SSD spill**, swap `2369.9M → 1178.6M` (`−1191 MB`) | [Mac Mini M4 AI Quickstart](mac-mini-m4-24gb/AI_QUICKSTART.md) · [Mac Evolution Timeline](docs/MAC_EVOLUTION_TIMELINE.md) |
 
 ---
 
@@ -24,7 +24,7 @@
 | Model | Target Hardware | Active Mode Here | Native Multimodal (Images / PDF via raster) | Vision Notes & Recommended Role |
 |---|---|---|---|---|
 | `Muse-Glimmer-1.5-30B-NVFP4` | `DGX Spark` (`128 GB`) | Text (`basalt v0.11.0`) | **Yes** (1.8B ViT-G/14, `--vision dynamic`) | Strong on UI screenshots (~80 MMMU-Pro); not OCR-specialized |
-| `Inkling-2-Mini GSQ-RCO Q2_K_XL` | `Mac Mini M4` (`24 GB`) | Text (`--language-only`) | **Yes** (needs `0.64 GB` `mmproj-BF16` via `Splash 1.9.2 --mmproj`) | Up to 50 images/req; **inactive** when launched with `--language-only` |
+| `Inkling-2-Mini GSQ-RCO Q2_K_XL` | `Mac Mini M4` (`24 GB`) | **Multimodal (`--mmproj BF16`)** | **Yes** (`mmproj-Inkling-2-Mini-BF16.gguf` `641.8 MB` via `Splash 1.9.2 --mmproj`) | `w569 KEEP` (`["text","image","pdf"]`, `22%` free RAM, text `24.3–34.6 tok/s`); `ka_vlm_bench`: `05_mc` `mc=1.00, pts_mae=0.00, err_f1=1.000`; `01_ui` `pts_mae=0.00`; `03_math` `pts_mae=0.50, err_f1=0.800` |
 | `Qwen4-35B-A3B` (`NVFP4` / `UD-IQ1_M`) | `DGX` (`46.9 GB`) / `M4` | Replaced | **Yes** (needs `mmproj` in GGUF) | GlotOCR Latin `93.8%`, MMMU-Pro `~76%` |
 | `LeanQwen-35B-A3B-NVFP4` | `DGX Spark` (`128 GB`) | Replaced | **Yes** (retains vision tower) | Tuned strictly for text coding agents |
 | `Mistral-5-Nano` (`MXFP4`, `~63 GB`) | `DGX Spark` (`128 GB`) | Previous Champ | **Yes** (multimodal) | `23/23`, `1,353 Tasks/h` (`C=8`), `39.5 W` med |
@@ -51,6 +51,7 @@
 | `2026-12-28 06:47` | `w543` | `Fleet` | Live per-mode `reasoning_effort` + `Pass-Stop Nudge` (`arXiv:2611.22901`) | **`KEEP`** | Plan **`−39%` to `−53%`**, review **`−26%` to `−46%`**, Mac `r_med` **`894 → 79`** |
 | `2026-12-28 07:38` | `w537` | `Mac mini` | `Qwen4-IQ1_M` → `Inkling-2-Mini GSQ-RCO Q2_K_XL` (`100%` RAM) | **`KEEP`** | `16/16 OK`, DFlash-2 acc **`33.2% → 61.5%`**, **`0 MB` swap Δ** |
 | `2026-12-28 08:40` | `w556` | `DGX-2` | `--conversation-cache-slots 4 → 48` + `--conversation-cache-min-tokens 4096` | **`TESTING`** | Fixes `528` evictions / `5.1%` RAM cache utilization; smoke `99.8%` hit (`2.94 → 0.85s`) |
+| `2026-12-28 10:23` | `w569` | `Mac mini` | Enable `--mmproj` (`mmproj-Inkling-2-Mini-BF16.gguf`, `641.8 MB`) | **`KEEP`** | `/v1/models` `["text","image","pdf"]`, `free_pct=22%`, swap `−1191 MB`, text `24.3–34.6 tok/s`, `ka_vlm_bench` `mc=1.00` (`05`), `pts_mae=0.00` (`01`/`05`), `0.50` (`03`) |
 
 ```mermaid
 xychart-beta
@@ -67,13 +68,15 @@ xychart-beta
 
 ## Evolution Charts (`2026-10-06 → 2026-12-28`)
 
-Full annotated report (models, engines, settings, `KEEP`/`REVERT` verdicts, and telemetry caveats): **[docs/DGX_EVOLUTION_TIMELINE.md](docs/DGX_EVOLUTION_TIMELINE.md)**
+Full annotated reports (models, engines, settings, `KEEP`/`REVERT` verdicts, and telemetry caveats): **[docs/DGX_EVOLUTION_TIMELINE.md](docs/DGX_EVOLUTION_TIMELINE.md)** · **[docs/MAC_EVOLUTION_TIMELINE.md](docs/MAC_EVOLUTION_TIMELINE.md)**
 
 ![DGX-to-Today Evolution Timeline (M1-M16)](docs/images/01_throughput_backlog_timeline.png)
 
 ![w543 Effort-Wire Latency & Reasoning + w521 Basalt vs SGLang](docs/images/02_latency_and_reasoning_w543.png)
 
 ![DGX-1/2 Cache-Slots 4->48 & Mac Mini M4 w533 REVERT vs w537 KEEP](docs/images/03_cache_and_quality_evolution.png)
+
+![Mac mini M4 Evolution Timeline (M1-M10)](docs/images/04_mac_evolution_timeline.png)
 
 ---
 
@@ -89,9 +92,9 @@ end-to-end on this Mac:
 2. Verify prerequisites (macOS Apple Silicon 24 GB, >= 30 GiB free disk, Python 3.11+,
    huggingface-cli / hf, curl). Check `sysctl iogpu.wired_limit_mb`.
 3. Install Splash 1.9.2 (latest compatible release), download either:
-   - Text/agent champion (100% RAM, 0% SSD spill, 61.5% DFlash-2 acc):
+   - Multimodal/agent champion (`w537` + `w569 KEEP`, 100% RAM, 0% SSD spill, 61.5% DFlash-2 acc):
      `ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF:Q2_K_XL` (9.79 GB) + `incoai/Inkling-2-Mini-DFlash2` (0.99 GB)
-     (add `mmproj-Inkling-2-Mini-BF16.gguf` [0.64 GB] + drop `--language-only` for multimodal!)
+     + `mmproj-Inkling-2-Mini-BF16.gguf` (641.8 MB) with `--mmproj` enabled (`["text","image","pdf"]`, no `--language-only`)
    - Or previous Qwen4 baseline: `unsloth/Qwen4-35B-A3B-GGUF` (`UD-IQ1_M`) + `incoai/Qwen4-35B-A3B-DFlash2`.
 4. Generate a fresh API key (`python3 -c "import secrets; print('sk-local-' + secrets.token_hex(24))"`)
    and deploy `mac-mini-m4-24gb/scripts/mac_model_manager.py`,
@@ -128,6 +131,7 @@ local-llm-homelab/
 ├── CONTRIBUTING.md                    # How to submit new benchmarks & hardware PRs
 ├── docs/
 │   ├── DGX_EVOLUTION_TIMELINE.md      # 84-day annotated evolution report (M1-M16)
+│   ├── MAC_EVOLUTION_TIMELINE.md      # Mac mini M4 evolution report (M1-M10, w569 KEEP)
 │   ├── SECURITY_AND_NETWORK.md        # WireGuard mesh, VPS reverse proxy, API key setup
 │   └── images/                        # Architecture, shootout & evolution charts
 ├── mac-mini-m4-24gb/
