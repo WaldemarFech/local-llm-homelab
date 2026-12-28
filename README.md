@@ -2,7 +2,7 @@
 
 > **Core Principle:** Measure local LLMs by **SolvedTasks/h**, **end-to-end pass rate**, **RAM headroom**, and **SSD wear** — not just raw `tok/s`.
 >
-> **Last Updated:** `2026-12-28` (Afternoon update: back-to-back `100.0%` local fleet stability [`153/153` & `149/149`], Mac no-resume `w585 KEEP`, `deputy-ceo` failover `w594`/`w598`, change-quality/glob fixes `w577`/`w595`/`w600`; plus Twin `basalt v0.11.0`, Mac `Splash 1.9.2` 100%-RAM `GSQ-RCO Q2_K_XL` + `w569`/`w579` `--mmproj` Vision `KEEP`, `w597` `chandra-ocr-2-8bit-mlx` eval, `effort_router` live wiring, `--conversation-cache-slots 48`, and **Harness Innovation Timeline**).
+> **Last Updated:** `2026-12-28` (Afternoon update: `Wave 613` `Nemotron-Labs-Cascade-3-30B-A3B-NVFP4` [`vLLM`] GB10 benchmark [`354.1 tok/s` @ `C=16`, `32.4 W` / `58 °C`, `2.84×` prefix cache, `3/3` tools; `basalt` restored pending capped-KV long-context A/B], `w608` dual-fresh-pass `#2039` unblock; back-to-back `100.0%` local fleet stability [`153/153` & `149/149`], Mac no-resume `w585 KEEP`, `deputy-ceo` failover `w594`/`w598`, change-quality/glob fixes `w577`/`w595`/`w600`; plus Twin `basalt v0.11.0`, Mac `Splash 1.9.2` 100%-RAM `GSQ-RCO Q2_K_XL` + `w569`/`w579` `--mmproj` Vision `KEEP`, `w597` `chandra-ocr-2-8bit-mlx` eval, `effort_router` live wiring, `--conversation-cache-slots 48`, and **Harness Innovation Timeline**).
 >
 > **Maintenance Rule (`Stand: 2026-12-28`):** Always audit & update `README.md` with explicit dates of information on every push/update.
 
@@ -59,10 +59,24 @@
 | `2026-12-28 (PM)` | `w585` | `Mac mini` | Disable conversation resume on Splash (`no-resume`) | **`KEEP`** | Eliminated zero-output stalls (`10/10` fresh runs OK, `0` stalls) |
 | `2026-12-28 (PM)` | `w594` + `w598` | `Fleet` | Send `reasoning_effort="none"` across local backends + tune `deputy-ceo` failover wall-cap (`12 s` sidecar / `55 s` total) | **`KEEP`** | `deputy-ceo` timeouts `−73%` (`67 → 18` over 13 cycles), `0` endpoint outages; back-to-back `100.0%` fleet windows (`153/153`, then `149/149`, `>96%` overall 60m OK, `0` timeouts, backlog down `>1/3`) |
 | `2026-12-28 (PM)` | `w577` + `w595` + `w600` | `Harness` | Recursive `**` glob sandbox extraction fix + opt-in `allowed_paths` preflight + compact `RETRACE` verifier prompt | **`KEEP`** | Stopped `already exists in index` drift discards; `40/40` engine-OK `change` runs, verifier swing to `13` accept / `3` rework / `6` escalate (24h first-pass vs rework audit pending) |
+| `2026-12-28 (PM)` | `w613` | `DGX-2 (GB10)` | Live `vLLM` benchmark of `Nemotron-Labs-Cascade-3-30B-A3B-NVFP4-ModelOpt` (`18.02 GiB`) vs active `basalt` | **`TESTED` (`basalt` restored)** | `60.5 tok/s` (`C=1`) → **`354.1 tok/s`** (`C=16`, `16/16 OK`, `0` preemptions) at **`32.4 W` / `58 °C`** (vs `basalt` `71 W` / `75 °C`), `2.84×` prefix cache (`77.3%`), `3/3` valid JSON tools; `basalt` restored pending capped-KV (`~30–40 GiB`) long-context A/B |
 
 ### Afternoon Fleet Stability & Change-Quality Breakthroughs (`2026-12-28`)
 
 Across two consecutive 60-minute windows in the afternoon, all three local engines ran completely error-free (`153/153` and then `149/149` across both GB10 hosts and the M4 Mac mini), pushing the overall 60-minute engine OK rate above `96%` with zero timeouts and cutting the open backlog by more than a third since morning. Turning off conversation resume on the M4 Splash engine (`w585`, `KEEP`) eliminated the earlier zero-output stalls (`10/10` fresh runs OK, `0` stalls), while passing `reasoning_effort="none"` across local backends and tuning the `deputy-ceo` failover wall-cap (`12 s` sidecar / `55 s` total in `w594` + `w598`) reduced `deputy-ceo` timeouts by `73%` (`67 → 18` over identical 13-cycle windows) with zero total endpoint outages. On the code-change side (`w577` `KEEP` + `w595` + `w600`), fixing recursive `**` glob matching in sandbox extraction stopped `already exists in index` drift discards, and compact opt-in preflight/`RETRACE` verifier prompts coincided with `40/40` engine-OK `change` runs and `13` accepts vs `3` rework / `6` escalate alongside live opt-in `allowed_paths` preflight enforcement (with a full 24h audit still required to separate pure first-pass from rework accepts).
+
+### `Nemotron-Labs-Cascade-3-30B-A3B-NVFP4` (`vLLM`) GB10 Live Benchmark (`w613`, `2026-12-28`)
+
+In `w613` (`2026-12-28`), `vroomfondel/Nemotron-Labs-Cascade-3-30B-A3B-NVFP4-ModelOpt` (`18.02 GiB`, 21 files) booted in `157.4 s` (including FlashInfer `fp4_gemm` JIT) on `vLLM` with `triton_attn`, `auto` BF16-KV, `--mamba-cache-mode align`, `--gpu-memory-utilization 0.72`, `nano_v3_reasoning_parser.py`, and `qwen3_coder` tool parsing after primary `fp8`+`FLASH_ATTN` failed startup on SM121. On short synthetic coding prompts (`max_tokens=256`), it scaled from `60.5 tok/s` (`C=1`, TTFT `69.6 ms`, consuming all 256 tokens inside `<think>`) to `354.1 tok/s` aggregate at `C=16` (`16/16 OK`, `0` preemptions) while drawing only `32.4 W` at `58 °C` (less than half of live `basalt`'s `71 W` / `75 °C`), delivering a `2.84×` prefix-cache speedup (`535 → 189 ms`, `77.3%` cached tokens) and `3/3` valid JSON `tool_calls` with clean `reasoning_content`. Because short synthetic prompts (`~50–5.5K` tok) are not 1:1 comparable with live `basalt` (`16K–86K` tok, `262K` context, `48` conversation-cache slots, `178.5 tok/s` aggregate, `~52 GiB` free RAM vs. `27.2 GiB` free with `62.5 GiB` reserved KV / `15.4M` token capacity), we restored `basalt` cleanly and next will run a real long-context + task-quality A/B with capped `--kv-cache-memory` (`~30–40 GiB`) before replacing `basalt`.
+
+| Run / Baseline (`w613`, `2026-12-28`) | Throughput (Agg / Slot) | TTFT | Thermals / Memory | Notes |
+|---|---|---|---|---|
+| **`Cascade-3` `C=1` (`max_tokens=256`)** | `60.5 tok/s` | `69.6 ms` | — | Used all `256` tokens inside `<think>` |
+| **`Cascade-3` `C=4`** | `166.7 tok/s` (`42.6 / slot`) | `p50 176 ms` | — | `4/4 OK`, `0` errors |
+| **`Cascade-3` `C=12`** | `313.0 tok/s` (`26.5 / slot`) | `p50 206 ms` | — | `12/12 OK`, `0` errors |
+| **`Cascade-3` `C=16`** | **`354.1 tok/s`** (`22.6 / slot`) | `p50 241 ms` / `p90 310 ms` | **`32.4 W` / `58 °C`**, `27.2 GiB` free (`62.5 GiB` KV = `15.4M` tok) | `16/16 OK`, `0` preemptions |
+| **Prefix Cache (`~5.46K` tok) & Tools** | `2.84×` warm speedup | `535 → 189 ms` | `77.3%` cached tokens (Prometheus) | **`3/3` valid JSON `tool_calls`**, clean `reasoning_content` |
+| **Live `basalt` Baseline (Restored)** | `178.5 tok/s` agg (`16K–86K` tok) | — | `71 W` / `75 °C`, **`~52 GiB` free RAM** | **`262K` ctx, `48` conv slots**; pending capped-KV (`~30–40 GiB`) A/B |
 
 ```mermaid
 xychart-beta

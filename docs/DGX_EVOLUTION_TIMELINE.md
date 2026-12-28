@@ -96,3 +96,18 @@
    * Während `w537` im isolierten Eval-Fenster (`05:32–07:38 UTC`) **`16/16` (`100 %` OK)** erreichte, traten nach Aktivierung von `w560-local-offload-plan` (`09:14:30 UTC`) zwischen `09:24` und `09:47 UTC` **`3` `slow_run`-Stalls** auf dem Mac auf (`1,8 tok/s` sowie `2×` Zero-Output-Stall bei `361–363 s`), was die kumulative `w537`-Quote auf `28/31` (`90,3 % OK`) senkte und weiter beobachtet wird.
 5. **A/B-Stop vs. Steady-State bei `cache_slots=48`:**
    * In `model_experiments.jsonl` endeten die A/B-Messfenster nach `26,7 Min` (`w556`, `33` parked, `16,25 GiB`) bzw. `24,5 Min` (`w565`, `30` parked, `14,46 GiB`). Die im Abschnitt 3 genannten Steady-State-Werte (`48` parked, `29,5 GiB` RAM-Cache, `96,9 %` Hit-Rate, `2,2 s` TTFT, `0/23` Evictions) spiegeln den anschließenden eingeschwungenen Betrieb wider.
+
+---
+
+## 6. Wave 613 (`2026-12-28`): `Nemotron-Labs-Cascade-3-30B-A3B-NVFP4` (`vLLM`) auf GB10
+
+Im Live-Benchmark `w613` (`2026-12-28`) startete `vroomfondel/Nemotron-Labs-Cascade-3-30B-A3B-NVFP4-ModelOpt` (`18,02 GiB`, 21 Dateien) nach einem `fp8`+`FLASH_ATTN`-Fehlstart auf SM121 mit `vLLM` (`triton_attn`, `auto` BF16-KV, `--mamba-cache-mode align`, `--gpu-memory-utilization 0.72`, `nano_v3_reasoning_parser.py` + `qwen3_coder`-Tool-Parser) in `157,4 s` inklusive FlashInfer-`fp4_gemm`-JIT. Bei kurzen Coding-Prompts (`max_tokens=256`) skalierte der Durchsatz von `60,5 tok/s` (`C=1`, TTFT `69,6 ms`, alle 256 Tokens in `<think>`) bis auf `354,1 tok/s` bei `C=16` (`16/16 OK`, `0` Preemptions, `32,4 W` / `58 °C` — weniger als halb so viel wie Live-`basalt` mit `71 W` / `75 °C`), begleitet von `2,84×` Prefix-Cache-Speedup (`535 → 189 ms`, `77,3 %` Hit-Rate) und `3/3` validen JSON-Tool-Calls ohne `<think>`-Leaks. Da synthetische Kurzprompts (`~50–5,5K` tok) jedoch nicht 1:1 mit dem Produktiv-`basalt` (`16K–86K` tok, `262K` Kontext, `48` Conv-Cache-Slots, `178,5 tok/s` gesamt, `~52 GiB` freier RAM vs. `27,2 GiB` mit `62,5 GiB` reserviertem KV / `15,4M` Token-Kapazität) vergleichbar sind, wurde `basalt` danach sauber wiederhergestellt — der nächste Schritt vor einem Wechsel ist ein realer Long-Context- und Task-Quality-A/B mit auf `~30–40 GiB` begrenztem `--kv-cache-memory`.
+
+| Profil / Test (`w613`, `2026-12-28`) | Durchsatz (Gesamt / Slot) | TTFT | Thermik / RAM | Status & Einordnung |
+|---|---|---|---|---|
+| **`Cascade-3` (`C=1`, `max_tokens=256`)** | `60,5 tok/s` | `69,6 ms` | — | `2/2 OK`; nutzte alle `256` Tokens in `<think>` |
+| **`Cascade-3` (`C=4`)** | `166,7 tok/s` (`42,6 / Slot`) | `p50 176 ms` | — | `4/4 OK`, `0` Fehler |
+| **`Cascade-3` (`C=12`)** | `313,0 tok/s` (`26,5 / Slot`) | `p50 206 ms` | — | `12/12 OK`, `0` Fehler |
+| **`Cascade-3` (`C=16`)** | **`354,1 tok/s`** (`22,6 / Slot`) | `p50 241 ms` / `p90 310 ms` | **`32,4 W` / `58 °C`**, `27,2 GiB` frei (`62,5 GiB` KV = `15,4M` tok) | `16/16 OK`, `0` Preemptions |
+| **Prefix-Cache (`~5,46K` tok) & Tools** | `2,84×` Warm-Speedup | `535 → 189 ms` | `77,3 %` cached tokens (Prometheus) | **`3/3` valide JSON `tool_calls`** mit sauberem `reasoning_content` |
+| **Live-`basalt` Vergleichsbasis** | `178,5 tok/s` gesamt (`16K–86K` tok) | — | `71 W` / `75 °C`, **`~52 GiB` RAM frei** | **`262K` Kontext, `48` Conv-Slots** — vor Ablösung folgt Capped-KV-A/B (`~30–40 GiB`) |

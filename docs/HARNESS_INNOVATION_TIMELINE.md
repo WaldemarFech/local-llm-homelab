@@ -66,3 +66,24 @@ Across two consecutive 60-minute production windows, all three local engines ran
 ## `2026-12-28 (Afternoon)` — Change-Quality, `RETRACE` Verifier & Recursive Glob Fixes (`w577`, `w595`, `w600`)
 
 Fixing recursive `**` glob matching in sandbox extraction (`w595` / `w600`) stopped the `already exists in index` drift discards that previously threw away valid agent patches during multi-directory edits. Enabling compact opt-in preflight hints alongside `RETRACE` verifier prompts (`w577`, `KEEP`) coincided with `40/40` engine-OK `change` runs and a sharp shift in verifier verdicts (`13` accept vs `3` rework and `6` escalate), though a full 24-hour audit is still needed to separate pure first-pass accepts from rework accepts. Opt-in `allowed_paths` preflight enforcement is now live as well, stopping out-of-scope jobs before they consume local GPU slots.
+
+---
+
+## `2026-12-28 (Afternoon)` — Single-Account Unblock (`w608`)
+
+On `2026-12-28`, `w608` introduced `T2` dual-fresh-pass single-account routing, which unblocked `#2039` immediately without waiting for multi-account capacity.
+
+---
+
+## `2026-12-28 (Afternoon)` — `Nemotron-Labs-Cascade-3-30B-A3B-NVFP4` (`vLLM`) GB10 Benchmark (`w613`)
+
+In a clean GB10 live benchmark (`w613`, `2026-12-28`), `vroomfondel/Nemotron-Labs-Cascade-3-30B-A3B-NVFP4-ModelOpt` (`18.02 GiB`, 21 files) booted in `157.4 s` (including FlashInfer `fp4_gemm` JIT) on `vLLM` using `triton_attn`, `auto` BF16-KV, `--mamba-cache-mode align`, `--gpu-memory-utilization 0.72`, `nano_v3_reasoning_parser.py`, and the `qwen3_coder` tool parser after a primary `fp8`+`FLASH_ATTN` profile failed startup on SM121. Under short synthetic coding prompts (`max_tokens=256`), it scaled from `60.5 tok/s` (`C=1`, TTFT `69.6 ms`, using all 256 tokens inside `<think>`) to `354.1 tok/s` aggregate at `C=16` (`16/16 OK`, `0` preemptions) while drawing only `32.4 W` at `58 °C`—less than half of live `basalt`'s `71 W` / `75 °C`—alongside a `2.84×` prefix-cache speedup (`535 → 189 ms`, `77.3%` cached tokens) and `3/3` valid JSON `tool_calls` with clean `reasoning_content`. Because short synthetic prompts (`~50–5.5K` tok) are not a 1:1 substitute for live `basalt` workloads (`16K–86K` tok, `262K` context, `48` conversation-cache slots, `178.5 tok/s` aggregate, `~52 GiB` free RAM vs. `27.2 GiB` free with `62.5 GiB` reserved KV / `15.4M` token capacity), we restored `basalt` immediately and scheduled a real long-context + task-quality A/B test with `--kv-cache-memory` capped at `~30–40 GiB` before making any switch.
+
+| Run / Metric (`w613`, `2026-12-28`) | Throughput | TTFT | Power / Temp / Memory | Outcome & Notes |
+|---|---|---|---|---|
+| **`Cascade-3` `C=1` (`max_tokens=256`)** | `60.5 tok/s` | `69.6 ms` | — | Used all `256` tokens inside `<think>` |
+| **`Cascade-3` `C=4`** | `166.7 tok/s` (`42.6 tok/s/slot`) | `p50 176 ms` | — | `4/4 OK`, `0` errors |
+| **`Cascade-3` `C=12`** | `313.0 tok/s` (`26.5 tok/s/slot`) | `p50 206 ms` | — | `12/12 OK`, `0` errors |
+| **`Cascade-3` `C=16`** | **`354.1 tok/s`** (`22.6 tok/s/slot`) | `p50 241 ms` / `p90 310 ms` | **`32.4 W` / `58 °C`**, `27.2 GiB` free (`62.5 GiB` KV = `15.4M` tok) | `16/16 OK`, `0` preemptions |
+| **Prefix Cache (`~5.46K` tok) & Tools** | `2.84×` warm speedup | `535 → 189 ms` | `77.3%` cached tokens (Prometheus) | **`3/3` valid JSON `tool_calls`**, no `<think>` leaks |
+| **Live `basalt` Baseline** | `178.5 tok/s` agg (`16K–86K` tok) | — | `71 W` / `75 °C`, **`~52 GiB` RAM free** | **`262K` ctx, `48` conv slots**; restored pending capped-KV (`~30–40 GiB`) A/B |
