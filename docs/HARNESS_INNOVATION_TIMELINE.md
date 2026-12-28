@@ -147,6 +147,30 @@ Comparing vendor model-card scores (`SWE-Verified 75.7`, `NL2Repo 55.6`) against
 
 ---
 
-## `2026-12-28 (Evening)` — `V-AI-35B-A3B-Basalt-NVFP4` Live A/B on `DGX-2` (`w667`: `KEEP_30M_TRIAL`, `~2×` Gen `tok/s`)
+## `2026-12-28 (Evening)` — `V-AI-35B-A3B-Basalt-NVFP4` Live A/B (`w667` → `w675`: Final `REVERT`, `18:09Z–18:52Z`)
 
-In a clean `11.43`-minute live A/B trial on `DGX-2` (`18:09:57Z → 18:21:22Z`, zero forced kills, `DGX-1` untouched on `Muse-Glimmer-1.5`), `GoofyFarmer/V-AI-35B-A3B-Basalt-NVFP4` (`31.902 GiB`) on `basalt v0.11.0` with `DFlash-2` `spec=8`, `--kv int8`, and `--ple-io direct` nearly doubled generation speed to **`206.3 tok/s` mean** (`245–271 tok/s` 5-min window, `301.2 tok/s` max, `1,040.31 tok/s` 10s peak) compared to `121–136 tok/s` baseline. Reliability and efficiency held firm across the entire window, delivering **`100%` (`10/10`) card success** (`9` `plan`, `1` `review`), **`119/119` clean `end=stop`**, **`52.5 cards/h`**, **`91.3%` peak cache hit**, **`1.11–2.22s` TTFT** (vs `4.87s`), and **`71.6 GiB` free RAM** (`70.92–85.23 GiB`, `oom=0`) at `34–53 W` / `58–69 °C`. Because only `plan` and `review` tasks finished during the 11-minute slice (`0` `verifier` verdicts on `change` cards yet), the model stays live under **`KEEP_30M_TRIAL`** for a 30-minute extended observation window before declaring permanent promotion.
+In an initial `11.43`-minute slice on `DGX-2` (`w667`, `18:09:57Z → 18:21:22Z`, zero forced kills, `DGX-1` untouched on `Muse-Glimmer-1.5`), `GoofyFarmer/V-AI-35B-A3B-Basalt-NVFP4` (`31.902 GiB`) on `basalt v0.11.0` with `DFlash-2` `spec=8`, `--kv int8`, and `--ple-io direct` nearly doubled decode throughput to `206.3 tok/s` mean (`245–271 tok/s` 5-min window) while clearing `10/10` (`9` `plan`, `1` `review`) and holding `71.6 GiB` free RAM. Once the full `43`-minute trial (`w675`, `18:09Z–18:52Z`) hit multi-file edits, however, `plan`/`propose`/`review` still closed **`31/31` (`100%`)**, **but `change` dropped to `2/5` (`40%`) with `3` runaway thinking loops (`slow_run`)**. We drained gracefully (`0` kills) and rolled back to **`Muse-Glimmer-1.5-30B-NVFP4.basalt`** (`97.7%` `change ok`, `211/216`—noting honestly that a stale `--alias` had previously recorded it as `qwen4-35b-a3b-nvfp4-basalt`). **Takeaway:** Fast `plan`/`review` speed never justifies a `40%` `change` rate; `Muse-Glimmer-1.5` remains the reliability bar on GB10.
+
+---
+
+## `2026-12-28 (Evening)` — Why We Skipped `Qwen3.8-27B` on DGX Spark (`w681`)
+
+Evaluating Web/X coding benchmarks before deploying `Qwen3.8-27B` confirmed that a dense `27B` model hits both a unified-memory bandwidth wall and severe overthinking compared with our sparse baselines. On **Terminal-Bench v4.1**, `Qwen3.8-27B` scored **`5.6`** against `Qwen4-35B-A3B`'s **`21.2`** and **`Muse-Glimmer-1.5`'s `34.9`**, while **DeepSWE v1.1** mirrored the gap (**`49.1`** vs. **`63.0`** vs. **`74.1`**). Skipping `Qwen3.8-27B` avoided burning DGX Spark capacity on a clear regression.
+
+---
+
+## `2026-12-28 (Evening)` — `--reasoning-wrap-up model → bare` Fix & Metric-Hygiene Caveat (`w681–w683`, `w692`, `w697`, `w702`)
+
+Digging into reasoning repetition traced the bug to `jesdga95/basalt#2189` (`serve/models/museglimmer.py`): `--reasoning-wrap-up model` injects *"I have thought about this long enough; time to give my answer."*, triggering **`13` echoes inside `reasoning`** on the control DGX over `~70 min`. A controlled 1-variable test on `DGX-2` switching to **`--reasoning-wrap-up bare`** produced **`476` `end=stop`**, **`0` production `end=length`**, **`461` assistant messages / `681` tool calls**, **`0` JSON errors**, **`0` `to=self` loops**, and **`0` echoes across `4/4` live `2048`-token cutoffs**, earning a clean promotion (`0` kills) to **both DGX Spark units**. In the same review, we added an explicit metric-hygiene caveat: `model_benchmarks` `avg_tok_s` included KV-cache prompt reads, whereas genuine per-stream **`gen_tok_s`** is **`~2.4–7.1 tok/s` per stream** depending on task mode mix.
+
+---
+
+## `2026-12-28 (Evening)` — Mac Mini M4 `Splash 1.9.2 → 1.9.3` Live (`w690`, `19:42Z`)
+
+At `19:42Z`, we drained `Splash 1.9.2` cleanly (`800/800` in `80.5s`, `0` kills) and brought up **`Splash 1.9.3`** (`56s` warmup) with an ANE calibration fix, `<0.1s` prompt prep for `>500` tool calls, and an encrypted SSD cache. Early smoke testing jumped to **`79.6 tok/s`** and **`5.8 tok/cycle`** (`0.2s` TTFT), and the **first live hour** cleared **`6/6` (`100%`)** at **`8.4 gen tok/s`** and **`5.0 cards/h`** versus `1.9.2`'s 24-hour baseline of **`5.5 gen tok/s`** and **`3.3 cards/h`**. Because that `6/6` window is still early, we are monitoring multi-hour stability before calling the improvement settled.
+
+---
+
+## `2026-12-28 (Late Evening)` — `basalt main` (`18fa5d9d34`, Post-`v0.11.0`) Live A/B Started (`w701 + w704`, `20:40Z`)
+
+At `20:40Z`, we compiled a `basalt main` (`18fa5d9d34`) sidecar in `3m 38s` (`[668/668]`) and started a `30m` live A/B test on `DGX-2`, deliberately retaining **`--kv int8`** because `#4722` showed `--kv nvfp4` drops accuracy from **`9.3 → 5.0`**. The build integrates CUDA-graphed `DFlash-2`, `+4.3–4.5%` `128K` prefill (`0-ULP`), Muse-Glimmer loop/reopen fixes (`3ea9e4b1`, `e324fdc3`), and multi-slot park/GBNF/UTF-16 fixes (`531d792c`, `0a021edb`/`90ef86c5`, `79afb4ee`). On the **first cold `17.6K`-token prompt** *(early `n=1`, `30m` A/B still running!)*, `basalt main` reached **`3,531 tok/s` prefill** (`dl=6.85`, `40.4 tok/s` decode) versus `v0.11.0`'s **`2,483 tok/s`** (`+42%` cold prefill hint pending the full 30-minute run).
