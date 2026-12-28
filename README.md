@@ -4,7 +4,9 @@
 >
 > **Last Updated:** `2026-12-28` (Twin `basalt v0.11.0`, Mac `Splash 1.9.2` 100%-RAM `GSQ-RCO Q2_K_XL`, `effort_router` live wiring, `--conversation-cache-slots 48`, and **Multimodal / Vision & OCR matrix**).
 
-![Local LLM Homelab Champions](docs/images/benchmark-champions.png)
+![Local LLM Homelab Champions (2026-12-22 Shootout)](docs/images/benchmark-champions.png)
+
+> **Historical Charts (`2026-12-28`, 84 Days):** See the full [DGX-to-Today Evolution Timeline](docs/DGX_EVOLUTION_TIMELINE.md) — embedded directly below under [Evolution Charts](#evolution-charts-2026-10-06--2026-12-28).
 
 ---
 
@@ -63,6 +65,18 @@ xychart-beta
 
 ---
 
+## Evolution Charts (`2026-10-06 → 2026-12-28`)
+
+Full annotated report (models, engines, settings, `KEEP`/`REVERT` verdicts, and telemetry caveats): **[docs/DGX_EVOLUTION_TIMELINE.md](docs/DGX_EVOLUTION_TIMELINE.md)**
+
+![DGX-to-Today Evolution Timeline (M1-M16)](docs/images/01_throughput_backlog_timeline.png)
+
+![w543 Effort-Wire Latency & Reasoning + w521 Basalt vs SGLang](docs/images/02_latency_and_reasoning_w543.png)
+
+![DGX-1/2 Cache-Slots 4->48 & Mac Mini M4 w533 REVERT vs w537 KEEP](docs/images/03_cache_and_quality_evolution.png)
+
+---
+
 ## Copy-Paste AI Start-Prompt (Mac Mini M4 24 GB)
 
 Give this prompt directly to your AI coding agent (Claude Code, Codex, Antigravity, OpenCode, Cursor) with SSH or local shell access to your Mac Mini M4 (24 GB):
@@ -113,8 +127,9 @@ local-llm-homelab/
 ├── README.md                          # Universal startpage, champions, multimodal matrix, timeline
 ├── CONTRIBUTING.md                    # How to submit new benchmarks & hardware PRs
 ├── docs/
+│   ├── DGX_EVOLUTION_TIMELINE.md      # 84-day annotated evolution report (M1-M16)
 │   ├── SECURITY_AND_NETWORK.md        # WireGuard mesh, VPS reverse proxy, API key setup
-│   └── images/                        # Architecture & benchmark diagrams
+│   └── images/                        # Architecture, shootout & evolution charts
 ├── mac-mini-m4-24gb/
 │   ├── AI_QUICKSTART.md               # Step-by-step AI/human install & settings guide
 │   ├── REPORT.md                      # Full Phase 1–3 & Card Suite v3 report
