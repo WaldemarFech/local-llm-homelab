@@ -2,11 +2,13 @@
 
 > **Core Principle:** Measure local LLMs by **SolvedTasks/h**, **end-to-end pass rate**, **RAM headroom**, and **SSD wear** — not just raw `tok/s`.
 >
-> **Last Updated:** `2026-12-28` (Twin `basalt v0.11.0`, Mac `Splash 1.9.2` 100%-RAM `GSQ-RCO Q2_K_XL` + **`w569 --mmproj` Vision `KEEP`**, `effort_router` live wiring, `--conversation-cache-slots 48`, and **Multimodal / Vision & OCR matrix**).
+> **Last Updated:** `2026-12-28` (Twin `basalt v0.11.0`, Mac `Splash 1.9.2` 100%-RAM `GSQ-RCO Q2_K_XL` + **`w569`/`w579` `--mmproj` Vision `KEEP`**, `effort_router` live wiring, `--conversation-cache-slots 48` on both DGX nodes, **Harness Innovation Timeline**, and **Multimodal / Vision & OCR matrix**).
+>
+> **Maintenance Rule (`Stand: 2026-12-28`):** Always audit & update `README.md` with explicit dates of information on every push/update.
 
 ![Local LLM Homelab Champions (2026-12-22 Shootout)](docs/images/benchmark-champions.png)
 
-> **Historical Charts (`2026-12-28`, 84 Days):** See the [DGX-to-Today Evolution Timeline](docs/DGX_EVOLUTION_TIMELINE.md) and the dedicated [Mac mini M4 Evolution Timeline](docs/MAC_EVOLUTION_TIMELINE.md) — embedded directly below under [Evolution Charts](#evolution-charts-2026-10-06--2026-12-28).
+> **Historical & Innovation Timelines (`2026-12-28`, 84 Days):** See the interpreted **[Harness Innovation & Evolution Timeline](docs/HARNESS_INNOVATION_TIMELINE.md)** (plain-language lessons, wins, and honest failures), the [DGX-to-Today Evolution Timeline](docs/DGX_EVOLUTION_TIMELINE.md), and the [Mac mini M4 Evolution Timeline](docs/MAC_EVOLUTION_TIMELINE.md) — embedded directly below under [Evolution Charts](#evolution-charts-2026-10-06--2026-12-28).
 
 ---
 
@@ -14,7 +16,7 @@
 
 | Track | Hardware | Active Champion | Active Since | Multimodal (Images / PDF) | Pass Rate (Prod 60m–2h) | Throughput / Median Latency | RAM / Swap Headroom | Guide & Report |
 |---|---|---|---|---|---|---|---|---|
-| **Track A** | **2× DGX Spark / GX10 (`GB10`, 128 GB UMA each)** | `basalt v0.11.0` + `Muse-Glimmer-1.5-30B-NVFP4.basalt` (`DFlash-2` block-16, `--kv int8`, `48 GiB` conv-cache, `14` slots) | `2026-12-28` | **Native VLM** (1.8B ViT-G/14, `--vision dynamic` in `basalt v0.11.0`; **currently launched text-only** in coding pool) | **`98–100%`** (`DGX-2` `68/68`, `DGX-1` `52/54`) | **`54.5–92.6 ok/h`** · plan **`181–208s`** · review **`560–635s`** · peak **`512.8 tok/s`** | **`74–88 GiB` RAM free** (`+60 GiB` vs SGLang), `oom=0` | [DGX Spark / GX10 Guide](dgx-spark-gx10/README.md) · [Shootout Report](dgx-spark-gx10/SOTA_ENGINE_SHOOTOUT_REPORT.md) |
+| **Track A** | **2× DGX Spark / GX10 (`GB10`, 128 GB UMA each)** | `basalt v0.11.0` + `Muse-Glimmer-1.5-30B-NVFP4.basalt` (`DFlash-2` block-16, `--kv int8`, `48 GiB` conv-cache, `48` cache-slots, `14` inflight slots) | `2026-12-28` | **Native VLM** (1.8B ViT-G/14, `--vision dynamic` in `basalt v0.11.0`; **currently launched text-only** in coding pool) | **`98–100%`** (`DGX-2` `68/68`, `DGX-1` `52/54`) | **`54.5–92.6 ok/h`** · plan **`181–208s`** · review **`560–635s`** · peak **`512.8 tok/s`** | **`74–88 GiB` RAM free** (`+60 GiB` vs SGLang), `oom=0` | [DGX Spark / GX10 Guide](dgx-spark-gx10/README.md) · [Shootout Report](dgx-spark-gx10/SOTA_ENGINE_SHOOTOUT_REPORT.md) |
 | **Track B** | **Apple Mac Mini M4 (24 GB Unified Memory)** | `Splash 1.9.2` + `Inkling-2-Mini-GSQ-RCO-GGUF:Q2_K_XL` (`9.79 GB`) + `DFlash-2` (`0.99 GB`) + `mmproj-BF16` (`641.8 MB`) | `2026-12-28` | **Native VLM (active `w569 KEEP`)** (`/v1/models` `"vision": true`, `["text","image","pdf"]`, up to 50 imgs/req) | **`100%`** (`16/16` eval) · `ka_vlm_bench` `5/5` schema (`mc=1.00`, `pts_mae=0.30`, `unsicher=1.00`) | plan **`168.7–204.8s`** (`r_med 894 → 79` post-`w543`) · **`24.3–34.6 tok/s`** w/ `--mmproj` (peak **`60.6`**) · **`61.5%`** DFlash-2 | **`22%` free RAM** w/ `--mmproj` (`33%` text-only), **`0%` SSD spill**, swap `2369.9M → 1178.6M` (`−1191 MB`) | [Mac Mini M4 AI Quickstart](mac-mini-m4-24gb/AI_QUICKSTART.md) · [Mac Evolution Timeline](docs/MAC_EVOLUTION_TIMELINE.md) |
 
 ---
@@ -50,8 +52,9 @@
 | `2026-12-28 06:38` | `w539` | `DGX-1` | `max_inflight 16 → 14` | **`KEEP`** | **`79.2% → 100% OK`**, **`+76.9%` ok/h**, review **`3.73×`** faster |
 | `2026-12-28 06:47` | `w543` | `Fleet` | Live per-mode `reasoning_effort` + `Pass-Stop Nudge` (`arXiv:2611.22901`) | **`KEEP`** | Plan **`−39%` to `−53%`**, review **`−26%` to `−46%`**, Mac `r_med` **`894 → 79`** |
 | `2026-12-28 07:38` | `w537` | `Mac mini` | `Qwen4-IQ1_M` → `Inkling-2-Mini GSQ-RCO Q2_K_XL` (`100%` RAM) | **`KEEP`** | `16/16 OK`, DFlash-2 acc **`33.2% → 61.5%`**, **`0 MB` swap Δ** |
-| `2026-12-28 08:40` | `w556` | `DGX-2` | `--conversation-cache-slots 4 → 48` + `--conversation-cache-min-tokens 4096` | **`TESTING`** | Fixes `528` evictions / `5.1%` RAM cache utilization; smoke `99.8%` hit (`2.94 → 0.85s`) |
-| `2026-12-28 10:23` | `w569` | `Mac mini` | Enable `--mmproj` (`mmproj-Inkling-2-Mini-BF16.gguf`, `641.8 MB`) | **`KEEP`** | `/v1/models` `["text","image","pdf"]`, `free_pct=22%`, swap `−1191 MB`, text `24.3–34.6 tok/s`, `ka_vlm_bench` (`02/04 @ 3000` in `w579` + `01/03/05 @ 1500`): `schema_valid=5/5 (1.00)`, `mc=1.00`, `pts_mae=0.30` (was `1.50`), `unsicher=1.00` (was `0.60`), `err_f1=0.6154` (was `0.4211`), `y_mae=160.45` (was `320.09`), `wall_s=504.2s` (`02`: `stop`, `1823` tok, `30.6 tok/s`, `pts_mae=0.00, err_f1=0.6667`; `04`: `stop`, `1760` tok, `25.9 tok/s`, `pts_mae=1.00, err_f1=0.4000, y_mae=2.00`; OCR caveat `cer=1.64, wer=1.65`) |
+| `2026-12-28 08:40` | `w556` / `w565` | `DGX-2` & `DGX-1` | `--conversation-cache-slots 4 → 48` + `--conversation-cache-min-tokens 4096` | **`KEEP`** | Eliminated `528`/`769` evictions (`0`/`23` steady-state), active RAM cache `29.5 GiB`, `96.9%` hit rate, TTFT `11.09 → 2.2s` (`−80%`) |
+| `2026-12-28 10:23` | `w569` + `w579` | `Mac mini` | Enable `--mmproj` (`mmproj-Inkling-2-Mini-BF16.gguf`, `641.8 MB`) + `3000`-tok VLM bench | **`KEEP`** | `/v1/models` `["text","image","pdf"]`, `free_pct=22%`, swap `−1191 MB`, text `24.3–34.6 tok/s`; `ka_vlm_bench` (`02/04 @ 3000` in `w579` + `01/03/05 @ 1500`): `schema_valid=5/5 (1.00)`, `mc=1.00`, `pts_mae=0.30` (was `1.50`), `unsicher=1.00` (was `0.60`), `err_f1=0.6154` (was `0.4211`), `y_mae=160.45` (was `320.09`), `wall_s=504.2s` (OCR caveat `cer=1.64, wer=1.65`) |
+| `2026-12-28` | `w571` / `w560` / `w582` | `Fleet` | Quality & reliability audit + harness upgrades (`#2355`, `#2357`, `#2363`, `#2368`) | **`AUDITED`** | Caught `8.9%` 24h `change` first-pass rate (`0%` UI/UX w/o test tooling), `3/3` Mac resumed-session stalls vs `9/10` fresh OK, and `grant_paths` `retry_cap_24h` bounce — see [Harness Innovation Timeline](docs/HARNESS_INNOVATION_TIMELINE.md) |
 
 ```mermaid
 xychart-beta
@@ -130,6 +133,7 @@ local-llm-homelab/
 ├── README.md                          # Universal startpage, champions, multimodal matrix, timeline
 ├── CONTRIBUTING.md                    # How to submit new benchmarks & hardware PRs
 ├── docs/
+│   ├── HARNESS_INNOVATION_TIMELINE.md # Interpreted 2026-12-27..28 wins, upgrades & honest failures
 │   ├── DGX_EVOLUTION_TIMELINE.md      # 84-day annotated evolution report (M1-M16)
 │   ├── MAC_EVOLUTION_TIMELINE.md      # Mac mini M4 evolution report (M1-M10, w569 KEEP)
 │   ├── SECURITY_AND_NETWORK.md        # WireGuard mesh, VPS reverse proxy, API key setup
@@ -151,3 +155,5 @@ local-llm-homelab/
 
 Tested a new model quant, engine release (Splash, oMLX, Basalt, `spark.cu`, `llama.cpp`), or another Apple Silicon / Blackwell / workstation configuration?
 **Pull Requests are very welcome!** See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run `card_suite_v3.py` and submit reproducible results.
+
+> **Maintenance Rule:** Always audit and update `README.md` with explicit dates of information (`YYYY-MM-DD`) on every push or update.

@@ -1,0 +1,50 @@
+# Harness Innovation & Evolution Timeline (Interpreted)
+
+> **Standing Maintenance Rule (`Stand: 2026-12-28`):** **ALWAYS audit and update `README.md` with explicit dates of information on every push/update (both public and private repositories).** Never leave stale flags, superseded models, or undated claims behind.
+
+This timeline translates recent benchmark waves (`2026-12-27` to `2026-12-28`) into plain-language engineering takeaways: **what changed**, **whether it worked or failed**, and **why it matters in production**. For full raw telemetry tables and charts, see [DGX_EVOLUTION_TIMELINE.md](DGX_EVOLUTION_TIMELINE.md) and [MAC_EVOLUTION_TIMELINE.md](MAC_EVOLUTION_TIMELINE.md).
+
+---
+
+## `2026-12-27` — Establishing Concurrency Limits & Twin-Engine Baselines (`w470`, `w486 REVERT`, `w496`, `w497`)
+
+Raising Mac mini M4 concurrency from `2` to `3` slots (`w486`) looked fine on completion count (`10/10 OK`), but it slowed median task wall-time to `246.2s` and dropped throughput to `8.25 ok/h`—so we cleanly reverted to `C=2` (`w470`). Meanwhile, scheduler and batch tuning (`w496`, `w497`) pushed the two DGX Spark nodes toward `100%` reliability and set the baseline for switching both GPUs to `basalt v0.11.0`. **Takeaway:** Always gate concurrency increases on net `SolvedTasks/h` and median latency rather than assuming more parallel slots mean more work done.
+
+---
+
+## `2026-12-28` — Mac `Inkling-2-Mini GSQ-RCO Q2_K_XL` + `DFlash-2` (`w537`) & `--mmproj` Vision (`w569` + `w579`)
+
+Replacing the Qwen4 baseline on the 24 GB Mac mini M4 with `Inkling-2-Mini GSQ-RCO Q2_K_XL` (`9.79 GB`) plus `DFlash-2` (`0.99 GB`, `w537`) kept all `7,594 MiB` of routed experts 100% in unified RAM with zero SSD spill—directly solving the `w533` `UD-Q3_K_XL` failure where `43%` SSD expert streaming collapsed decode to `2.2 tok/s`. Enabling the BF16 `--mmproj` vision projector (`641.8 MB`, `w569 KEEP`) then added native `["text", "image", "pdf"]` support while leaving `22%` RAM free and delivering `5/5` schema-valid JSON responses on UI, multiple-choice, and exam-scoring benchmarks (`ka_vlm_bench`). **Takeaway:** Strict 100% RAM residency plus a compact BF16 projector turns a 24 GB Mac mini into a reliable coding and structured-grading worker, though raw German handwriting OCR text remains noisy (`cer=1.64`) and still needs a dedicated OCR partner model.
+
+---
+
+## `2026-12-28` — Effort-Wire & Pass-Stop Nudge (`w543`)
+
+A fleet audit discovered that per-mode reasoning effort settings were not wired into live server-mode agent requests, causing every task to default to heavy reasoning; `w543` activated live per-mode `reasoning_effort` routing alongside a `Pass-Stop Nudge` (`arXiv:2611.22901`) that encourages models to stop immediately after tests pass. Across all three local nodes, median latency fell by roughly half (`39–53%` on planning and `26–46%` on review), Mac reasoning tokens dropped more than elevenfold (`894 → 79` tokens), and the local fleet held `99.1%` 60-minute reliability (`111/112`). **Takeaway:** Explicit reasoning budgets and post-test stopping nudges delivered a larger speed boost than hardware tweaks alone without sacrificing quality.
+
+---
+
+## `2026-12-28` — `basalt` Conversation Cache Slots `4 → 48` (`w556` DGX-2, `w565` DGX-1)
+
+Although both DGX Spark nodes were configured with `48 GiB` of conversation cache, `basalt v0.11.0` defaulted to `--conversation-cache-slots 4`, leaving roughly `45 GiB` of allocated cache RAM unused and triggering `528` (DGX-2) to `769` (DGX-1) premature evictions with `8–11s` re-prefill spikes. Raising the limit to `--conversation-cache-slots 48` with `--conversation-cache-min-tokens 4096` (`w556` on DGX-2, `w565` on DGX-1) eliminated evictions (`0` in A/B, `0`/`23` in steady state), expanded active cache usage to `29.5 GiB`, lifted cache hit rate to `96.9%`, and cut TTFT to `2.2s` (`-80%`). **Takeaway:** Large KV/prefix memory pools only pay off when the parked-slot cap matches or exceeds active agent concurrency.
+
+---
+
+## `2026-12-28` — Mac `ka_vlm_bench` `3000`-Token Re-Run (`w579`)
+
+In the first `1500`-token multimodal benchmark run after enabling `--mmproj`, two complex visual grading cases (`02_german_handwriting` and `04_sketch_circuit`) truncated mid-JSON and failed schema validation; `w579` re-ran those two cases with `max_tokens=3000` at `reasoning_effort=minimal`. Both finished cleanly with `stop` (`1823` and `1760` completion tokens at `30.6` and `25.9 tok/s`), raising full-suite schema validity from `3/5` to `5/5 (1.00)`, cutting point-scoring error (`points_mae` `1.50 → 0.30`), and reaching `1.00` uncertainty detection (`unsicher_match`). **Takeaway:** Giving structured VLM outputs `3000` tokens of headroom stops premature JSON cutoffs, proving that point and multiple-choice grading already work well while verbatim handwriting transcription still needs a specialist OCR stage.
+
+---
+
+## `2026-12-28` — Context & Harness Upgrades (`#2355`, `#2357`, `#2363`, `#2368`)
+
+Four focused harness upgrades shipped to cut wasted token loops and queue bottlenecks: `#2355` preserved oversized-context exclusions on retries and logged the top-3 largest files instead of emitting misleading policy-gate messages, while `#2357` introduced an opt-in, stateless Top-5 PM micro-lane (`<=5` cases) to unblock Head-of-Line stalls. In parallel, `#2363` added configurable tool-output compression (preserving tracebacks and error lines) and `#2368` added opt-in preflight hints plus a compact `RETRACE` verifier prompt. **Takeaway:** Better diagnostics, bounded tool logs, and isolated fast-lanes keep local models focused on real defects instead of re-reading noise or looping on misdiagnosed blocks.
+
+---
+
+## `2026-12-28` — What Went Wrong & What We Caught Honestly (`w571`, `w560`, `w582`)
+
+Auditing actual downstream outcomes rather than raw exit codes uncovered three painful gaps that matter more than peak `tok/s`:
+- **Autonomous `change` first-pass rate (`w571`):** Across `2,733` recent runs, `plan` and `review` ran smoothly (`~94–99%` technical OK), yet `change` tasks still passed first-pass only `8.9%` of the time over 24h (`0%` on UI/UX boards lacking automated test tooling)—meaning autonomous code edits still depend heavily on rework loops when test harnesses are missing.
+- **Mac resumed-session stalls (`w560`):** After offloading `plan` tasks to the Mac mini, `3/3` resumed Splash sessions stalled at zero output for `~361–363s`, whereas `9/10` fresh sessions completed cleanly—showing that session-resume state on Splash needs to be bypassed in favor of fresh handoff prompts.
+- **PM `retry_cap_24h` bounce loop (`w582`):** An asymmetry in the pod-master decision applier allowed `grant_paths` to clear a `retry_cap_24h` block and bounce a stuck Top-1 card back into the queue every 5 minutes without a fresh strategy—fix PRs are underway to close the bounce path, skip broken Mac session resumes, and gate UI/UX edits on test readiness.
