@@ -36,6 +36,12 @@ In the first `1500`-token multimodal benchmark run after enabling `--mmproj`, tw
 
 ---
 
+## `2026-12-28` — Chandra-OCR-2 8-Bit vs. `Inkling-2-Mini --mmproj` (`w597`: Keep Inkling!)
+
+Testing `jwindle47/chandra-ocr-2-8bit-mlx` (`4.80 GiB`, `6.77 GiB` peak RAM, `21.3 tok/s` on M4 24GB) on `02_german_handwriting` and `04_sketch_circuit` during a clean Splash pause/restore window (`10s` restore, `0 MiB` swap delta) produced a clear verdict: **keep `Inkling-2-Mini --mmproj` and do not replace it with Chandra-OCR-2 for exam grading**. Although Chandra reads German handwriting syntax cleanly (`0.022` raw text CER after stripping HTML and loop output) and produces notably precise spatial circuit descriptions (`9V +/-`, open switch, `R1`/`R2`/`L`, arrows), it silently autocorrects 5 of 6 real student spelling errors (`Gleichstrohm → Gleichstrom`, `imer → immer`, `änderrt → ändert`, `solte → sollte`, `nasen → nassen`) and gets trapped in a `mlx_vlm` `<|im_end|>` stop-token loop (`106s/image` until `max_tokens=2048`). Because exam grading fails whenever real misspellings are erased before scoring, `Inkling-2-Mini --mmproj` remains the superior grading engine (`0.00` points MAE with student errors preserved intact).
+
+---
+
 ## `2026-12-28` — Context & Harness Upgrades (`#2355`, `#2357`, `#2363`, `#2368`)
 
 Four focused harness upgrades shipped to cut wasted token loops and queue bottlenecks: `#2355` preserved oversized-context exclusions on retries and logged the top-3 largest files instead of emitting misleading policy-gate messages, while `#2357` introduced an opt-in, stateless Top-5 PM micro-lane (`<=5` cases) to unblock Head-of-Line stalls. In parallel, `#2363` added configurable tool-output compression (preserving tracebacks and error lines) and `#2368` added opt-in preflight hints plus a compact `RETRACE` verifier prompt. **Takeaway:** Better diagnostics, bounded tool logs, and isolated fast-lanes keep local models focused on real defects instead of re-reading noise or looping on misdiagnosed blocks.
