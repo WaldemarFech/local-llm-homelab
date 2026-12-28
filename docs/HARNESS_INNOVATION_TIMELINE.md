@@ -87,3 +87,27 @@ In a clean GB10 live benchmark (`w613`, `2026-12-28`), `vroomfondel/Nemotron-Lab
 | **`Cascade-3` `C=16`** | **`354.1 tok/s`** (`22.6 tok/s/slot`) | `p50 241 ms` / `p90 310 ms` | **`32.4 W` / `58 °C`**, `27.2 GiB` free (`62.5 GiB` KV = `15.4M` tok) | `16/16 OK`, `0` preemptions |
 | **Prefix Cache (`~5.46K` tok) & Tools** | `2.84×` warm speedup | `535 → 189 ms` | `77.3%` cached tokens (Prometheus) | **`3/3` valid JSON `tool_calls`**, no `<think>` leaks |
 | **Live `basalt` Baseline** | `178.5 tok/s` agg (`16K–86K` tok) | — | `71 W` / `75 °C`, **`~52 GiB` RAM free** | **`262K` ctx, `48` conv slots**; restored pending capped-KV (`~30–40 GiB`) A/B |
+
+---
+
+## `2026-12-28 (Afternoon)` — `Cascade-3` Extended GB10 Sweep (`40 GiB` KV-Cap, `C=16..40` & `16K`/`32K`) (`w621`)
+
+Capping `vLLM`'s KV pool at `40 GiB` (`--kv-cache-memory-bytes 42949672960`) preserved `9.86M` KV-token capacity (`75.2×` @ `131K`) while holding **`46.6–48.2 GiB` RAM free** across the entire sweep with `0` errors and `0` preemptions. On `max_tokens=256` coding prompts, throughput scaled from `359.4 tok/s` (`C=16`) to **`572.7 tok/s`** at **`C=40`** (`14.6/slot`, TTFT `0.40/0.51s`, **`38.4 W`**, **`60 °C`**, KV `6.05%`), while `16K`/`32K` long-context prompts cut warm TTFT to `0.49s` (`3.60×` vs `1.76s` cold) and `0.48s` (`5.66×` vs `2.72s` cold) and held `124.9–125.7 tok/s` at `C=4`. Prometheus recorded a `74.3%` prefix-cache hit rate (`223,872 / 301,239` tokens) alongside `3/3` valid JSON tool calls with `0` leaks, and a live 10m→30m→60m real-harness trial is now underway (results pending).
+
+| Run / Profile (`w621`, `2026-12-28`) | Throughput | TTFT | Power / Temp / KV | Free RAM & Outcome |
+|---|---|---|---|---|
+| **KV-Cap (`40 GiB`)** | — | — | `9.86M` KV-tok (`75.2×` @ `131K`) | **`46.6–48.2 GiB` free** across full sweep |
+| **`C=16` (`max_tokens=256`)** | `359.4 tok/s` (`23.3/slot`) | `0.45s` (`p50`) | `32.6 W` / `58 °C` / KV `2.4%` | `0` errors, `0` preemptions |
+| **`C=20`** | `402.1 tok/s` (`20.9/slot`) | `0.51s` (`p50`) | `33.3 W` / `59 °C` / KV `3.0%` | `0` errors, `0` preemptions |
+| **`C=24`** | `439.0 tok/s` (`18.7/slot`) | `0.36s` (`p50`) | `35.1 W` / `59 °C` / KV `3.6%` | `0` errors, `0` preemptions |
+| **`C=32`** | `509.0 tok/s` (`16.2/slot`) | `0.38s` (`p50`) | `36.5 W` / `59 °C` / KV `4.8%` | `0` errors, `0` preemptions |
+| **`C=40`** | **`572.7 tok/s`** (`14.6/slot`) | `0.40s` / `0.51s` | **`38.4 W` / `60 °C` / KV `6.05%`** | `0` errors, `0` preemptions |
+| **`16K` (`C=1` / `C=4`)** | `59.8` decode / **`124.9 tok/s`** (`37.2/slot`) | `1.76s → 0.49s` (**`3.60×`**) | `64.2 W` (`C=4`) | `0` errors, `0` preemptions |
+| **`32K` (`C=1` / `C=4`)** | `58.9` decode / **`125.7 tok/s`** (`37.9/slot`) | `2.72s → 0.48s` (**`5.66×`**) | `74.2 W` (`C=4`) | `0` errors, `0` preemptions |
+| **Prefix Cache & Tools** | `74.3%` hit (`223,872 / 301,239` tok) | — | — | **`3/3` valid JSON tools**, `0` leaks; **live 10m→30m→60m trial underway** |
+
+---
+
+## `2026-12-28 (Afternoon)` — Remote Free-Model `429` Root Cause & `v2` HTTP API Guard (`w623`, `w624`)
+
+On the remote-runner side, `w623` found the root cause of remote free-model `429`s (`opencode 1.19.6` vs `X1`'s `2.5.1/2.6.7`, rather than a shared IP), and `w624` caught the `v2` HTTP API break requiring an adapter before upgrading remotes.

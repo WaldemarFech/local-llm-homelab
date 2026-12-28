@@ -111,3 +111,21 @@ Im Live-Benchmark `w613` (`2026-12-28`) startete `vroomfondel/Nemotron-Labs-Casc
 | **`Cascade-3` (`C=16`)** | **`354,1 tok/s`** (`22,6 / Slot`) | `p50 241 ms` / `p90 310 ms` | **`32,4 W` / `58 °C`**, `27,2 GiB` frei (`62,5 GiB` KV = `15,4M` tok) | `16/16 OK`, `0` Preemptions |
 | **Prefix-Cache (`~5,46K` tok) & Tools** | `2,84×` Warm-Speedup | `535 → 189 ms` | `77,3 %` cached tokens (Prometheus) | **`3/3` valide JSON `tool_calls`** mit sauberem `reasoning_content` |
 | **Live-`basalt` Vergleichsbasis** | `178,5 tok/s` gesamt (`16K–86K` tok) | — | `71 W` / `75 °C`, **`~52 GiB` RAM frei** | **`262K` Kontext, `48` Conv-Slots** — vor Ablösung folgt Capped-KV-A/B (`~30–40 GiB`) |
+
+---
+
+## 7. Wave 621 (`2026-12-28`): `Cascade-3` Extended Sweep (`C=16..40` & `16K`/`32K`) mit `40-GiB`-KV-Cap
+
+Mit einem expliziten `40-GiB`-KV-Cap (`--kv-cache-memory-bytes 42949672960`) hielt `Nemotron-Labs-Cascade-3-30B-A3B-NVFP4` (`vLLM`) `9,86M` KV-Tokens Kapazität (`75,2×` @ `131K`) vor und beließ über den gesamten Extended-Sweep **`46,6–48,2 GiB` Host-RAM frei** — bei `0` Fehlern und `0` Preemptions. Im Coding-Concurrency-Sweep (`max_tokens=256`) skalierte der Durchsatz sauber von `359,4 tok/s` (`C=16`) bis auf **`572,7 tok/s`** bei **`C=40`** (`14,6/Slot`, TTFT `0,40/0,51s`, **`38,4 W`**, **`60 °C`**, KV `6,05 %`), während `16K`/`32K`-Long-Context-Prompts mit `0,49 s` (`3,60×`) bzw. `0,48 s` (`5,66×`) Warm-TTFT und `124,9–125,7 tok/s` (`C=4`) liefen. Zusammen mit `74,3 %` Prometheus-Prefix-Cache-Hitrate (`223.872 / 301.239` Tokens) und `3/3` validen JSON-Tool-Calls (`0` Leaks) startet auf dieser Basis nun ein Live-Trial (`10m → 30m → 60m`) im produktiven Harness (Ergebnis steht noch aus).
+
+| Profil / Test (`w621`, `2026-12-28`) | Durchsatz (Gesamt / Slot) | TTFT | Thermik / KV / RAM | Status & Einordnung |
+|---|---|---|---|---|
+| **KV-Cap (`40 GiB`)** | — | — | `9,86M` KV-Tok (`75,2×` @ `131K`), **`46,6–48,2 GiB` frei** | `0` Fehler, `0` Preemptions im gesamten Sweep |
+| **`C=16` (`max_tokens=256`)** | `359,4 tok/s` (`23,3 / Slot`) | `0,45 s` (`p50`) | `32,6 W` / `58 °C` / KV `2,4 %` | Coding-Prompts, `0` Fehler |
+| **`C=20`** | `402,1 tok/s` (`20,9 / Slot`) | `0,51 s` (`p50`) | `33,3 W` / `59 °C` / KV `3,0 %` | `0` Fehler, `0` Preemptions |
+| **`C=24`** | `439,0 tok/s` (`18,7 / Slot`) | `0,36 s` (`p50`) | `35,1 W` / `59 °C` / KV `3,6 %` | `0` Fehler, `0` Preemptions |
+| **`C=32`** | `509,0 tok/s` (`16,2 / Slot`) | `0,38 s` (`p50`) | `36,5 W` / `59 °C` / KV `4,8 %` | `0` Fehler, `0` Preemptions |
+| **`C=40`** | **`572,7 tok/s`** (`14,6 / Slot`) | `0,40 / 0,51 s` | **`38,4 W` / `60 °C` / KV `6,05 %`** | `0` Fehler, `0` Preemptions |
+| **`16K` (`C=1` / `C=4`)** | `59,8` Decode / **`124,9 tok/s`** (`37,2 / Slot`) | `1,76 → 0,49 s` (**`3,60×`**) | `64,2 W` (`C=4`) | `0` Fehler, `0` Preemptions |
+| **`32K` (`C=1` / `C=4`)** | `58,9` Decode / **`125,7 tok/s`** (`37,9 / Slot`) | `2,72 → 0,48 s` (**`5,66×`**) | `74,2 W` (`C=4`) | `0` Fehler, `0` Preemptions |
+| **Prefix-Cache & Tools** | `74,3 %` Hit (`223.872 / 301.239` Tok) | — | — | **`3/3` valide JSON-Tools**, `0` Leaks; **Live-Trial (`10m→30m→60m`) läuft** |
