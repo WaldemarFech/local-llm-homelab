@@ -116,4 +116,25 @@ Completing the [`w613`](#2026-12-28-afternoon--nemotron-labs-cascade-3-30b-a3b-n
 
 ## `2026-12-28 (Afternoon / Evening)` — Remote Free-Model `429` Root Cause & `v2` HTTP API Guard (`w623`, `w624`, `PR #2402`)
 
-On the remote-runner side, `w623` found the root cause of remote free-model `429`s (`opencode 1.19.6` vs `X1`'s `2.5.1/2.6.7`, rather than a shared IP), and `w624` caught the `v2` HTTP API break requiring an adapter before upgrading remotes; **`PR #2402`** (OpenCode `v1/v2` adapter) has since merged and is ready for the `v2.6.7` canary.
+On the remote-runner side, `w623` isolated the remote `429` bottleneck to legacy `opencode 1.19.6` behavior versus `2.5.1/2.6.7`, and `w624` caught the `v2` HTTP API breaking change before upgrading remote runners. **`PR #2402`** (OpenCode `v1/v2` adapter) merged cleanly and set up the controlled `v2.6.7` canary that followed.
+
+---
+
+## `2026-12-28 (Late Afternoon)` — OpenCode `v1/v2` Adapter & Controlled Datacenter vs. Residential IP Test (`w628`, `w634`, `w637`, `w646`)
+
+Testing the `v1/v2` adapter end-to-end against OpenCode `v2.6.7` proved both that the new protocol layer works cleanly and that client version alone was not the free-tier blocker. In a controlled A/B comparison, the datacenter IP still failed `0/3` with `429 FreeUsageLimitError` even on `v2.6.7`, whereas the residential IP on `v2.6.7` immediately unlocked **`3/8` working free models** (`flint-v1.1-free`, `iceman-free`, and `nemotron-3.5-lightning-free` returning in `2.55–4.65 s`). Once legacy `1.19.x` and datacenter runners were removed from the shared `opencode/` route breaker pool, the `v2.6.7` residential runner immediately began executing real multi-tool harness sessions (`13` messages, `26` tool calls) with zero `429` errors.
+
+---
+
+## `2026-12-28 (Late Afternoon)` — Systemic Harness Quality Wins (`62/62` PRs Merged, `0` Reverts)
+
+Across `62` merged PRs with zero reverts, several quiet systemic defects were resolved at their root rather than patched with retries:
+- **Persistence & Head-of-Line Guard:** Fixing a silent mutated-cache bug in card persistence stopped `state_since` updates from being suppressed and eliminated premature `merge_ready` bounces right after verifier accept, while exempting active open PRs prevented unnecessary head-of-line queue stalls.
+- **Grounded Preflight & Non-Starving CI Guards:** Adding a grounded design-contract preflight in the PR bridge stops guaranteed-red protected-contract PRs from ever being opened, and wrapping CI guards in POSIX `flock`, `nice=5`, single-thread environment limits, and parent→child lock propagation lets full verification finish in `59 s` without starving co-located router or loop workloads.
+- **Operations & Dashboard Parity:** Targeted fixes also repaired `w607` release-snapshot repository lookups, eliminated `deputy-ceo` Stage-1 precondition churn (`231×/6h`), and brought live dashboard visibility in line with backend state (`owner_approval_count` `3 → 1` live and clickable `Free ×0` with `1h` stats).
+
+---
+
+## `2026-12-28 (Late Afternoon)` — SOTA Discovery #42: Bounded Thinking for `Cascade-3` & `JevCoder` (`arXiv:2610.19596`)
+
+Although `Cascade-3` hit `572.7 tok/s` hardware throughput on Blackwell GB10 before failing `0/12` in live harness runs due to unbudgeted `<think>` loops in our older `vLLM` build, it remains a high-upside candidate for a retry on `vLLM >= 0.25.1` using native `thinking_token_budget` (or `SGLang --enable-strict-thinking`) so models wrap up cleanly on time. Alongside runtime-level thinking caps, `JevCoder` (`arXiv:2610.19596`) highlights a calibrated decision-model approach delivering `21.6–50.6%` token reduction, offering a concrete next optimization path for our local routing and effort-budget stack.
