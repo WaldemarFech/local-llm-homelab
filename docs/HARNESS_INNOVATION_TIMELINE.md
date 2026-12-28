@@ -92,7 +92,7 @@ In a clean GB10 live benchmark (`w613`, `2026-12-28`), `vroomfondel/Nemotron-Lab
 
 ## `2026-12-28 (Afternoon)` — `Cascade-3` Extended GB10 Sweep (`40 GiB` KV-Cap, `C=16..40` & `16K`/`32K`) (`w621`)
 
-Capping `vLLM`'s KV pool at `40 GiB` (`--kv-cache-memory-bytes 42949672960`) preserved `9.86M` KV-token capacity (`75.2×` @ `131K`) while holding **`46.6–48.2 GiB` RAM free** across the entire sweep with `0` errors and `0` preemptions. On `max_tokens=256` coding prompts, throughput scaled from `359.4 tok/s` (`C=16`) to **`572.7 tok/s`** at **`C=40`** (`14.6/slot`, TTFT `0.40/0.51s`, **`38.4 W`**, **`60 °C`**, KV `6.05%`), while `16K`/`32K` long-context prompts cut warm TTFT to `0.49s` (`3.60×` vs `1.76s` cold) and `0.48s` (`5.66×` vs `2.72s` cold) and held `124.9–125.7 tok/s` at `C=4`. Prometheus recorded a `74.3%` prefix-cache hit rate (`223,872 / 301,239` tokens) alongside `3/3` valid JSON tool calls with `0` leaks, and a live 10m→30m→60m real-harness trial is now underway (results pending).
+Capping `vLLM`'s KV pool at `40 GiB` (`--kv-cache-memory-bytes 42949672960`) preserved `9.86M` KV-token capacity (`75.2×` @ `131K`) while holding **`46.6–48.2 GiB` RAM free** across the entire sweep with `0` errors and `0` preemptions. On `max_tokens=256` coding prompts, throughput scaled from `359.4 tok/s` (`C=16`) to **`572.7 tok/s`** at **`C=40`** (`14.6/slot`, TTFT `0.40/0.51s`, **`38.4 W`**, **`60 °C`**, KV `6.05%`), while `16K`/`32K` long-context prompts cut warm TTFT to `0.49s` (`3.60×` vs `1.76s` cold) and `0.48s` (`5.66×` vs `2.72s` cold) and held `124.9–125.7 tok/s` at `C=4`. Prometheus recorded a `74.3%` prefix-cache hit rate (`223,872 / 301,239` tokens) alongside `3/3` valid JSON tool calls with `0` leaks, motivating the `w626` 10-minute live agentic harness trial below.
 
 | Run / Profile (`w621`, `2026-12-28`) | Throughput | TTFT | Power / Temp / KV | Free RAM & Outcome |
 |---|---|---|---|---|
@@ -104,10 +104,16 @@ Capping `vLLM`'s KV pool at `40 GiB` (`--kv-cache-memory-bytes 42949672960`) pre
 | **`C=40`** | **`572.7 tok/s`** (`14.6/slot`) | `0.40s` / `0.51s` | **`38.4 W` / `60 °C` / KV `6.05%`** | `0` errors, `0` preemptions |
 | **`16K` (`C=1` / `C=4`)** | `59.8` decode / **`124.9 tok/s`** (`37.2/slot`) | `1.76s → 0.49s` (**`3.60×`**) | `64.2 W` (`C=4`) | `0` errors, `0` preemptions |
 | **`32K` (`C=1` / `C=4`)** | `58.9` decode / **`125.7 tok/s`** (`37.9/slot`) | `2.72s → 0.48s` (**`5.66×`**) | `74.2 W` (`C=4`) | `0` errors, `0` preemptions |
-| **Prefix Cache & Tools** | `74.3%` hit (`223,872 / 301,239` tok) | — | — | **`3/3` valid JSON tools**, `0` leaks; **live 10m→30m→60m trial underway** |
+| **Prefix Cache & Tools** | `74.3%` hit (`223,872 / 301,239` tok) | — | — | **`3/3` valid JSON tools**, `0` leaks; followed by **`w626` (`REVERT`, `0/12` OK)** |
 
 ---
 
-## `2026-12-28 (Afternoon)` — Remote Free-Model `429` Root Cause & `v2` HTTP API Guard (`w623`, `w624`)
+## `2026-12-28 (Evening)` — `Cascade-3` 10-Min Live Harness Trial (`w626`: `REVERT`, `0/12` OK)
 
-On the remote-runner side, `w623` found the root cause of remote free-model `429`s (`opencode 1.19.6` vs `X1`'s `2.5.1/2.6.7`, rather than a shared IP), and `w624` caught the `v2` HTTP API break requiring an adapter before upgrading remotes.
+Completing the [`w613`](#2026-12-28-afternoon--nemotron-labs-cascade-3-30b-a3b-nvfp4-vllm-gb10-benchmark-w613) → [`w621`](#2026-12-28-afternoon--cascade-3-extended-gb10-sweep-40-gib-kv-cap-c1640--16k32k-w621) → `w626` arc, putting `Cascade-3` on `DGX-2` into a real 10-minute live harness trial ended in a clean **`REVERT`** back to `basalt v0.11.0` after **`0/12` runs succeeded**. Even though synthetic `C=40` throughput (`572.7 tok/s`) looked stellar and GB10 hardware stability held rock-solid (`46.6+ GiB` free RAM, `79.4 W`, `67 °C`, `0` preemptions, `72.4%` prefix-cache hit), real multi-turn agentic prompts broke on three runtime/template gaps: `max-model-len` mismatch (`131K` vs `262K` announced, causing `4/12` `ContextOverflowError` failures), missing thinking-budget wrap-up plus `chat_template.jinja` forcing `<think>` while ignoring `reasoning_effort` and reporting `reasoning_tokens: 0` (`3/12` empty answers), and runaway outputs (`2` policy violations, `1` stall, `1` timeout, `1` `length`). **Takeaway:** Synthetic `tok/s` sweeps never replace real agentic harness trials—`Cascade-3` stays a strong future candidate only once `max-model-len 262144` and thinking-budget wrap-up (or native `basalt` support) exist.
+
+---
+
+## `2026-12-28 (Afternoon / Evening)` — Remote Free-Model `429` Root Cause & `v2` HTTP API Guard (`w623`, `w624`, `PR #2402`)
+
+On the remote-runner side, `w623` found the root cause of remote free-model `429`s (`opencode 1.19.6` vs `X1`'s `2.5.1/2.6.7`, rather than a shared IP), and `w624` caught the `v2` HTTP API break requiring an adapter before upgrading remotes; **`PR #2402`** (OpenCode `v1/v2` adapter) has since merged and is ready for the `v2.6.7` canary.
