@@ -52,5 +52,17 @@ Four focused harness upgrades shipped to cut wasted token loops and queue bottle
 
 Auditing actual downstream outcomes rather than raw exit codes uncovered three painful gaps that matter more than peak `tok/s`:
 - **Autonomous `change` first-pass rate (`w571`):** Across `2,733` recent runs, `plan` and `review` ran smoothly (`~94–99%` technical OK), yet `change` tasks still passed first-pass only `8.9%` of the time over 24h (`0%` on UI/UX boards lacking automated test tooling)—meaning autonomous code edits still depend heavily on rework loops when test harnesses are missing.
-- **Mac resumed-session stalls (`w560`):** After offloading `plan` tasks to the Mac mini, `3/3` resumed Splash sessions stalled at zero output for `~361–363s`, whereas `9/10` fresh sessions completed cleanly—showing that session-resume state on Splash needs to be bypassed in favor of fresh handoff prompts.
-- **PM `retry_cap_24h` bounce loop (`w582`):** An asymmetry in the pod-master decision applier allowed `grant_paths` to clear a `retry_cap_24h` block and bounce a stuck Top-1 card back into the queue every 5 minutes without a fresh strategy—fix PRs are underway to close the bounce path, skip broken Mac session resumes, and gate UI/UX edits on test readiness.
+- **Mac resumed-session stalls (`w560`):** After offloading `plan` tasks to the Mac mini, `3/3` resumed Splash sessions stalled at zero output for `~361–363s`, whereas `9/10` fresh sessions completed cleanly—showing that session-resume state on Splash needed to be bypassed in favor of fresh handoff prompts (subsequently fixed in `w585` below).
+- **PM `retry_cap_24h` bounce loop (`w582`):** An asymmetry in the pod-master decision applier allowed `grant_paths` to clear a `retry_cap_24h` block and bounce a stuck Top-1 card back into the queue every 5 minutes without a fresh strategy—fix PRs were queued to close the bounce path, skip broken Mac session resumes, and gate UI/UX edits on test readiness.
+
+---
+
+## `2026-12-28 (Afternoon)` — Back-to-Back `100.0%` Fleet Stability, Mac No-Resume (`w585`) & `deputy-ceo` Failover (`w594`, `w598`)
+
+Across two consecutive 60-minute production windows, all three local engines ran completely error-free (`153/153` followed by `149/149` completions across both GB10 hosts and the M4 Mac mini), pushing the overall 60-minute engine OK rate above `96%` with zero timeouts and cutting the open backlog by more than a third since morning. On the Mac side, turning off conversation resume on the Splash engine (`w585`, `KEEP`) eliminated the earlier zero-output stalls, yielding `10/10` clean fresh runs with zero stalls. Meanwhile, sending `reasoning_effort="none"` across all local backends and tuning the `deputy-ceo` failover wall-cap (`12 s` sidecar / `55 s` total in `w594` + `w598`) cut `deputy-ceo` timeouts by `73%` (`67 → 18` across identical 13-cycle windows) with zero total endpoint outages.
+
+---
+
+## `2026-12-28 (Afternoon)` — Change-Quality, `RETRACE` Verifier & Recursive Glob Fixes (`w577`, `w595`, `w600`)
+
+Fixing recursive `**` glob matching in sandbox extraction (`w595` / `w600`) stopped the `already exists in index` drift discards that previously threw away valid agent patches during multi-directory edits. Enabling compact opt-in preflight hints alongside `RETRACE` verifier prompts (`w577`, `KEEP`) coincided with `40/40` engine-OK `change` runs and a sharp shift in verifier verdicts (`13` accept vs `3` rework and `6` escalate), though a full 24-hour audit is still needed to separate pure first-pass accepts from rework accepts. Opt-in `allowed_paths` preflight enforcement is now live as well, stopping out-of-scope jobs before they consume local GPU slots.
