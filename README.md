@@ -2,9 +2,9 @@
 
 > **Core Principle:** Measure local LLMs by **SolvedTasks/h**, **end-to-end pass rate**, **RAM headroom**, and **SSD wear** — not just raw `tok/s`.
 >
-> **Last Updated:** `2026-12-28` (Late-evening update, `Wave 705`: **`Wave 675` (`V-AI-35B-A3B-Basalt-NVFP4` `REVERT`, `18:09Z–18:52Z`)** saw `plan/propose/review` finish `31/31` (`100%`) over `43 min` on `DGX-2`, but `change` dropped to **`2/5` (`40%`)** with `3` runaway thinking loops (`slow_run`), prompting a zero-kill graceful drain back to **`Muse-Glimmer-1.5-30B-NVFP4.basalt`** [`97.7%` `change ok`, `211/216`, previously masked by a stale `qwen4-35b-a3b-nvfp4-basalt` alias]; **`Wave 681`** documents why **`Qwen3.8-27B`** was skipped on DGX Spark [dense bandwidth wall + overthinking: Terminal-Bench v4.1 `5.6` vs `Qwen4` `21.2` vs **`Muse-Glimmer-1.5` `34.9`**; DeepSWE v1.1 `49.1` vs `63.0` vs **`74.1`**]; **`Waves 681–683, 692, 697, 702` (`--reasoning-wrap-up model → bare`)** fixed `jesdga95/basalt#2189` prompt echoing [`13 → 0` echoes, **`476 end=stop`**, **`0` prod `end=length`**, `461` msgs / `681` tool calls, `0` JSON/self-loop errors across `4/4` live `2048`-token cutoffs, promoted to both DGX Sparks alongside an honest `avg_tok_s` vs `~2.4–7.1 tok/s` per-stream `gen_tok_s` caveat]; **`Wave 701 + 704` (`20:40Z`)** started a live `30m` A/B sidecar of **`basalt main` (`18fa5d9d34`, post-`v0.11.0`)** on `DGX-2` keeping `--kv int8` [avoiding `#4722` `--kv nvfp4` accuracy drop `9.3 → 5.0`] with CUDA-graphed `DFlash-2` and `+4.3–4.5%` 128K prefill [early *n=1* cold `17.6K`-tok prefill **`3,531 tok/s`** vs `2,483 tok/s`]; and **`Wave 690` (`19:42Z`)** promoted **`Splash 1.9.3`** live on the **Mac Mini M4** [`800/800` drain in `80.5s`, `79.6 tok/s` smoke, early 1st live hour **`6/6` (`100%`)**, `8.4 gen tok/s`, `5.0 cards/h`, monitoring]).
+> **Last Updated:** `2026-12-29` (`W763`/`W765`/`W766`/`W773`/`W778`: Proxmox-to-LXC direct atomic rootfs telemetry cut collector CPU `17×–31×` and RAM `15×–16×` with `0` `pct` spawns while `/proc/stat` deltas revealed `~56–58%` true host CPU; safe disk hygiene freed `~273 GiB` across inference nodes with zero downtime; dynamic CPU/RAM-aware MPPT + live quota telemetry + deterministic `auto`-model routing integrated an external desktop agent engine [`30.89s` first planning card]; and SOTA checks kept `basalt v0.11.0` [`--kv int8`] + `Splash 1.9.3` pinned while tracking `vLLM v0.36.0` — building on the `2026-12-28` `Wave 705` baseline below).
 >
-> **Maintenance Rule (`Stand: 2026-12-28`):** Always audit & update `README.md` with explicit dates of information on every push/update.
+> **Maintenance Rule (`Stand: 2026-12-29`):** Always audit & update `README.md` with explicit dates of information on every push/update.
 
 ![Local LLM Homelab Champions (2026-12-22 Shootout)](docs/images/benchmark-champions.png)
 
@@ -12,7 +12,16 @@
 
 ---
 
-## Hardware Tracks & Active Champions (Updated `2026-12-28`)
+## `2026-12-29` Update / TL;DR
+
+- **Host & Collector Optimization (`2026-12-29`, `W766`):** Replacing Proxmox `pct exec` and `pct push` subprocess polling into the LXC control container with direct atomic rootfs writes eliminated container-attach overhead entirely—cutting `pct` spawns to `0`, reducing collector CPU time by `17×–31×` (`~800 ms → ~48 ms` and `~1.63 s → ~52 ms`), and lowering peak collector RAM by `15×–16×` (`~135 MiB → ~8–9 MiB`). Switching Proxmox host CPU utilization from a clamped `load1/cores` ratio (which triggered false `100%` alarms) to real `/proc/stat` deltas revealed true host load sits at `~56–58%`.
+- **Safe Disk Hygiene (`2026-12-28`, `W765`):** Scheduled storage cleanup freed `~273 GiB` across inference nodes with zero downtime and without disrupting active model pools—bringing GB10 node 2 down from `86%` to `64%` disk usage (`195.8 GiB` freed) and the M4 24GB node down from `85%` to `67%` (`77.2 GiB` freed).
+- **Hybrid Fleet Integration (`2026-12-29`, `W763` / `W773`):** Adding dynamic CPU/RAM-aware slot MPPT, live quota telemetry, and deterministic family/tier `auto`-model routing brought an external desktop agent engine cleanly into the dispatch queue through the desktop agent bridge. Its first real planning card completed end-to-end in `30.89s` (`30.7k` input / `4.8k` output tokens).
+- **SOTA Status Note (`2026-12-29`, `W778`):** Upstream checks confirmed no new `basalt` release past `v0.11.0`, so `--kv int8` stays pinned across the GB10 nodes, and Mac `Splash 1.9.3` remains the latest runtime. We are tracking `vLLM v0.36.0` (`CAKE` FMHA + `NVFP4+FP8 SWA KV`) as the next A/B evaluation candidate.
+
+---
+
+## Hardware Tracks & Active Champions (Verified `2026-12-29`; Active Since `2026-12-28`)
 
 | Track | Hardware | Active Champion | Active Since | Multimodal (Images / PDF) | Pass Rate (Prod 60m–2h) | Throughput / Median Latency | RAM / Swap Headroom | Guide & Report |
 |---|---|---|---|---|---|---|---|---|
